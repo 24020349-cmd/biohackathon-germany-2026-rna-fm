@@ -1,0 +1,12 @@
+Benchmarking and interpreting RNA foundation models
+Copyright 2026 The Genomic Benchmarks contributors
+
+This product includes software developed at the 5th BioHackathon Germany
+(de.NBI / ELIXIR-DE, 7–11 December 2026, Göttingen).
+
+Licensed under the Apache License, Version 2.0. See LICENSE.
+
+Datasets, results and reports produced in this repository are licensed under
+CC-BY 4.0, not Apache-2.0. Sequences in datasets remain under the license of
+their source dataset. Model weights are not distributed here; each model
+adapter documents the license of the original weights.
