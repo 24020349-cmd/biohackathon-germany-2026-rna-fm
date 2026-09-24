@@ -1,0 +1,3 @@
+mkdocs-material==9.7.7
+# MkDocs 2.0 breaks Material themes and plugins
+mkdocs>=1.6,<2
