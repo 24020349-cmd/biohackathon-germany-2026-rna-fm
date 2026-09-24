@@ -6,7 +6,8 @@ This product includes software developed at the 5th BioHackathon Germany
 
 Licensed under the Apache License, Version 2.0. See LICENSE.
 
-Datasets, results and reports produced in this repository are licensed under
-CC-BY 4.0, not Apache-2.0. Sequences in datasets remain under the license of
-their source dataset. Model weights are not distributed here; each model
-adapter documents the license of the original weights.
+Results and reports produced in this repository are licensed under CC-BY 4.0,
+not Apache-2.0. Datasets are licensed under CC-BY 4.0 where their upstream
+license allows; otherwise they carry the upstream license's terms. Model
+weights are not distributed here; each model adapter documents the license of
+the original weights.
