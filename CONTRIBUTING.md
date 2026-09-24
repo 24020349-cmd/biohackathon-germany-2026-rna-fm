@@ -32,7 +32,7 @@ What a thing *is* decides its license:
   dataset's license follows from it: CC-BY 4.0 where upstream allows, otherwise
   upstream's terms (for example NC or SA conditions carry over). A dataset whose
   upstream license forbids redistribution is contributed as a recipe only,
-  without the data files. When a dataset is promoted to `genomic-benchmarks-data`,
+  without the data files. If a dataset is later added to `genomic-benchmarks-data`,
   its license goes into the collection's `licence` block.
 - **Model adapters**: the adapter README states the license of the original
   model weights (some are non-commercial). Do not commit weights.
