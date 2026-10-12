@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "collection": "genomic-benchmarks-qc",
+  "collection": "denbi-rna-fm",
   "collection_doi": "<none yet>",
   "licence": {
     "name": null,
