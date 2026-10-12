@@ -5,7 +5,9 @@ CI runs on every pull request (`check_structure.py`), the metadata validator,
 the dataset build step, the embedding runner, the embedding cache and the probe
 runner.
 
-The embedding runner starts each model adapter in the adapter's own environment,
+The build step runs a recipe, as
+[`datasets/README.md`](../datasets/README.md#building-a-dataset) says. The
+embedding runner starts each model adapter in the adapter's own environment,
 through the contract in [`models/README.md`](../models/README.md). Adapters
 import nothing from here, so none of this code has to fit into a model's
 environment. The probe runner follows

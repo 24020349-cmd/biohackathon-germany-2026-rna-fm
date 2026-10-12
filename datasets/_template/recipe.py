@@ -1,12 +1,21 @@
 """Recipe for <dataset_name>.
 
-Downloads the upstream data, turns it into the task, and writes one file per
-split listed in dataset.json.
+Define build(raw_dir). The build step calls it with the folder for this
+dataset's downloads, and it returns one pandas DataFrame per split listed in
+dataset.json:
 
-Keep the output model-agnostic: keep the upstream alphabet, and don't truncate,
-pad or tokenize. That is the model adapters' job.
+    def build(raw_dir: Path) -> dict[str, pd.DataFrame]:
+        ...
+        return {"train": train, "val": val, "test": test}
 
-Write the sequence and label columns under the names dataset.json gives them.
-The build step adds the `id` and `row_index` columns, the checksums and the
-split statistics, so don't write those here.
+- Download into raw_dir only, and reuse a file that is already there.
+- Return the sequence and label columns under the names dataset.json gives
+  them. Don't add `id` or `row_index`: the build step adds them, and writes the
+  files.
+- Be deterministic: the same downloads give the same rows in the same order.
+  Fix the seed of a random split here.
+- Keep the output model-agnostic: keep the upstream alphabet, and don't
+  truncate, pad or tokenize. That is the model adapters' job.
+
+See "Building a dataset" in datasets/README.md.
 """

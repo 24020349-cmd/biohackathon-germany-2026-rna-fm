@@ -9,7 +9,8 @@ it checks what it can without them:
 - dataset.json passes the schema, apart from split_metadata, which the build
   step computes. It records a licence, and dataset_name is the folder name.
   The README's License section states the dataset's own license.
-- recipe.py and adapter.py are valid Python, and hold more than a docstring.
+- recipe.py and adapter.py are valid Python. recipe.py defines build(raw_dir),
+  and adapter.py holds more than a docstring.
 - adapter.py imports nothing from this repository and reads ADAPTER_INPUT and
   ADAPTER_OUT, as the contract in models/README.md says.
 - No data files, weights or large files are committed, and there is no
@@ -142,8 +143,10 @@ def check_dataset(name, files, errors):
     recipe = folder / "recipe.py"
     if (ROOT / recipe).is_file():
         tree = parse_python(recipe, errors)
-        if tree is not None and not has_code(tree):
-            errors.append((recipe, None, "holds only a docstring"))
+        if tree is not None and not any(isinstance(node, ast.FunctionDef)
+                                        and node.name == "build" for node in tree.body):
+            errors.append((recipe, None, "must define build(raw_dir) (see "
+                           "datasets/README.md)"))
 
     path = folder / "dataset.json"
     if not (ROOT / path).is_file():

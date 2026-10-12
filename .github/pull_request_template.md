@@ -12,7 +12,7 @@ are the things it can't see.
 
 Dataset recipe:
 
-- [ ] The recipe runs from a fresh download and writes every split in `dataset.json`
+- [ ] `uv run python -m shared.build <dataset_name>` builds every split from a fresh download (an empty `raw/<dataset_name>/` folder)
 - [ ] The gb-qc report (`evaluate-classes` and `evaluate-splits`) is attached as a zip
 - [ ] `licence` in `dataset.json` says where the license was read, and `note` gives the evidence
 - [ ] No `TODO` left from the task card

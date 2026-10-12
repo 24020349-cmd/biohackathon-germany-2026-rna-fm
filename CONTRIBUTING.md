@@ -31,8 +31,10 @@ This is the working repository for the BioHackathon Germany 2026 project
    `datasets/<dataset_name>/`, and fill in the three files as
    [`datasets/README.md`](datasets/README.md) says. The task card becomes the
    folder's `README.md`. Delete it from `_candidates/`.
-3. Run the recipe. Check that it writes one file per split in `dataset.json`,
-   with the columns that `dataset.json` names.
+3. Build it from the repository root with
+   `uv run python -m shared.build <dataset_name>`, as
+   [Building a dataset](datasets/README.md#building-a-dataset) says. It writes
+   one file per split under `data/`.
 4. Run [`genomic-benchmarks-qc`](https://github.com/genomic-benchmarks/genomic-benchmarks-qc#quick-start)
    on the files: `gb-qc evaluate-classes` on all splits (add `--regression`
    for a continuous label) and `gb-qc evaluate-splits` on train against test.
@@ -62,6 +64,7 @@ It can't build a dataset or run a model, so it checks what it can without them:
   left.
 - `dataset.json` passes the schema, apart from `split_metadata`, which the
   build step computes.
+- A recipe defines `build(raw_dir)`.
 - An adapter imports nothing from this repository and reads `ADAPTER_INPUT` and
   `ADAPTER_OUT`.
 - No data files, weights or files larger than 1 MB are committed.
