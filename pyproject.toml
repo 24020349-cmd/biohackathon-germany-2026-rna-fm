@@ -1,0 +1,14 @@
+# The environment for the shared code, the dataset recipes and the diagnostics.
+# Each model adapter has its own environment in models/<name>/.
+#
+# Not an installable package: run code from the repository root, for example
+# `uv run python -m diagnostics.<name>`, so that `shared` is importable.
+[project]
+name = "biohackathon-germany-2026-rna-fm"
+version = "0"
+# genomic-benchmarks-data needs 3.12.
+requires-python = ">=3.12"
+dependencies = []
+
+[tool.uv]
+package = false
