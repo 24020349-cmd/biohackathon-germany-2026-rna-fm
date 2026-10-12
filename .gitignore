@@ -219,3 +219,16 @@ __marimo__/
 
 CLAUDE.md
 TASKS.md
+PLAN.md
+
+# Built datasets, upstream downloads and cached embeddings: rebuilt from the
+# recipes and adapters, never committed
+/data/
+/cache/
+
+# Model weights: each adapter's README says where to get them
+*.safetensors
+*.ckpt
+*.pt
+*.pth
+*.bin
