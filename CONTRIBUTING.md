@@ -3,15 +3,54 @@
 This is the working repository for the BioHackathon Germany 2026 project
 *Benchmarking and interpreting RNA foundation models*.
 
-How to add a dataset, a model adapter or a QC check, how to run the validator,
-and the pull-request checklist will be added here before the hackathon.
-
 ## Where contributions go
 
 - **Dataset recipes, model adapters and diagnostics**: pull requests to this repository.
 - **New QC checks**: pull requests to
   [`genomic-benchmarks-qc`](https://github.com/genomic-benchmarks/genomic-benchmarks-qc),
-  not here.
+  not here. Its
+  [contributing guide](https://github.com/genomic-benchmarks/genomic-benchmarks-qc/blob/main/CONTRIBUTING.md)
+  says how to set up, test and open the pull request.
+
+## How a contribution goes
+
+1. Pick an [issue](https://github.com/genomic-benchmarks/biohackathon-germany-2026-rna-fm/issues)
+   and comment on it, so that nobody else starts the same work. For something
+   that has no issue yet, open one first.
+2. Work on a branch, or on a fork if you don't have write access.
+3. Open a pull request that names the issue (`Closes #12`), and fill in the
+   checklist in its description.
+4. The work package lead reviews it. A pull request is merged once the checks
+   pass and one reviewer approves.
+
+## Adding a dataset
+
+1. If the dataset has a task card in [`datasets/_candidates/`](datasets/_candidates/),
+   start from it, and settle its `TODO`s.
+2. Copy [`datasets/_template/`](datasets/_template/) to
+   `datasets/<dataset_name>/`, and fill in the three files as
+   [`datasets/README.md`](datasets/README.md) says. The task card becomes the
+   folder's `README.md`. Delete it from `_candidates/`.
+3. Run the recipe. Check that it writes one file per split in `dataset.json`,
+   with the columns that `dataset.json` names.
+4. Run [`genomic-benchmarks-qc`](https://github.com/genomic-benchmarks/genomic-benchmarks-qc#quick-start)
+   on the files: `gb-qc evaluate-classes` on all splits (add `--regression`
+   for a continuous label) and `gb-qc evaluate-splits` on train against test.
+   Zip the output folder and attach it to the pull request.
+5. Commit the recipe folder only. The data files stay on your machine: the
+   recipe rebuilds them.
+
+## Adding a model adapter
+
+1. Copy [`models/_template/`](models/_template/) to `models/<name>/`, in
+   lowercase with underscores, and fill in the three files as
+   [`models/README.md`](models/README.md) says. The adapter must follow the
+   contract there.
+2. Run the adapter by hand on a few sequences, as
+   ["Running an adapter by hand"](models/README.md#running-an-adapter-by-hand)
+   shows, at each level the model supports. Check that `embeddings.npz` has
+   the arrays and shapes that the contract gives.
+3. Commit the adapter folder only, without weights.
 
 ## Checks on pull requests
 
@@ -32,6 +71,9 @@ Run it from the repository root before you open the pull request:
 ```bash
 uv run python -m shared.check_structure
 ```
+
+The checklist in the pull request template covers what the check can't see:
+that the recipe or adapter runs, the gb-qc report, and the license evidence.
 
 ## Licensing of contributions
 
