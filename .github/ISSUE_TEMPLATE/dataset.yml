@@ -1,0 +1,42 @@
+name: Dataset recipe
+description: Propose a dataset, or track the recipe for one (WP1)
+labels: [WP1]
+body:
+  - type: input
+    id: name
+    attributes:
+      label: Dataset
+      description: Its name. The recipe folder gets this name, in lowercase with underscores.
+    validations:
+      required: true
+  - type: textarea
+    id: task
+    attributes:
+      label: Task
+      description: What is predicted from what, and what a model that solves it would have to know.
+    validations:
+      required: true
+  - type: input
+    id: publication
+    attributes:
+      label: Publication
+      description: The DOI of the publication that describes the data.
+  - type: input
+    id: data
+    attributes:
+      label: Data
+      description: Where the files are, with their version or release date.
+  - type: dropdown
+    id: level
+    attributes:
+      label: Processing level
+      options:
+        - L2 curated
+        - L3 task-ready
+        - Lower (needs processing)
+        - Not known
+  - type: input
+    id: licence
+    attributes:
+      label: Upstream license
+      description: The data's license and where it is stated. "Not found" is an answer.

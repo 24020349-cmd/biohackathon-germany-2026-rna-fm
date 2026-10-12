@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: A new QC check
+    url: https://github.com/genomic-benchmarks/genomic-benchmarks-qc/issues
+    about: QC checks go to genomic-benchmarks-qc, not to this repository.

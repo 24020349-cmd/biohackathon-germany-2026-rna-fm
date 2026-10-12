@@ -1,0 +1,31 @@
+name: Model adapter
+description: Propose a model, or track the adapter for one (WP2)
+labels: [WP2]
+body:
+  - type: input
+    id: name
+    attributes:
+      label: Model
+      description: Its name. The adapter folder gets this name, in lowercase with underscores.
+    validations:
+      required: true
+  - type: input
+    id: paper
+    attributes:
+      label: Paper
+      description: The DOI of the paper that describes the model.
+  - type: input
+    id: weights
+    attributes:
+      label: Weights
+      description: Where the weights are, with their version or commit.
+  - type: input
+    id: licence
+    attributes:
+      label: Weight license
+      description: The license of the weights, and whether it allows commercial use.
+  - type: textarea
+    id: input
+    attributes:
+      label: Input requirements
+      description: Alphabet (U or T), maximum length, tokenization, and whether it gives per-nucleotide output. Leave out what you don't know.
