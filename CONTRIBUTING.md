@@ -45,7 +45,7 @@ This is the working repository for the BioHackathon Germany 2026 project
 ## Adding a model adapter
 
 1. Copy [`models/_template/`](models/_template/) to `models/<name>/`, in
-   lowercase with underscores, and fill in the three files as
+   lowercase with underscores, and fill in its files as
    [`models/README.md`](models/README.md) says. The adapter must follow the
    contract there.
 2. Run the adapter by hand on a few sequences, as

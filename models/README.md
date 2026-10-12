@@ -5,7 +5,8 @@ the alphabet (U or T), the context length, tokenization, and how tokens map back
 to nucleotides. It runs in its own environment, reads sequences from a file and
 writes their embeddings to a file. It imports nothing from this repository. The
 embedding runner in [`shared/`](../shared/) writes that input file from
-`load_dataset`, starts the adapter, and puts its output in the embedding cache.
+`load_dataset`, starts the adapter, and puts its output in the
+[embedding cache](../shared/README.md#embedding-cache).
 Diagnostics read the cache and never import a model.
 
 To add one, copy `_template/` to a folder named after the model, in lowercase
@@ -16,10 +17,14 @@ with underscores (`rinalmo`, `rna_fm`), and fill in:
 | `README.md` | The model card: source, weight license, input requirements, variants |
 | `pyproject.toml` | The model's environment |
 | `adapter.py` | The adapter |
+| `uv.lock` | The exact package versions. uv writes it; commit it, so that every machine runs the same environment |
 
 - **Weight license**: the README states the license of the original weights.
   Some are non-commercial.
 - **No weights in the repository**: the README says where to get them.
+- **Pinned weights**: the adapter loads one fixed version of the weights, set
+  in `adapter.py`: a Hugging Face commit, or a file checked against its
+  checksum. The embedding cache sees a change only through the adapter's files.
 
 ## The adapter contract
 
