@@ -40,3 +40,7 @@ empty section is not.>
 
 The upstream license, where it was read, whether it permits redistribution and
 the evidence go in `licence` in `dataset.json`.
+
+- This dataset: <CC BY 4.0 where upstream allows it; otherwise upstream's
+  terms, for example CC BY-NC 4.0. If upstream forbids redistribution: recipe
+  only, no data released.>

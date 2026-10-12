@@ -8,6 +8,7 @@ it checks what it can without them:
 - No template placeholder (<...>) is left.
 - dataset.json passes the schema, apart from split_metadata, which the build
   step computes. It records a licence, and dataset_name is the folder name.
+  The README's License section states the dataset's own license.
 - recipe.py and adapter.py are valid Python, and hold more than a docstring.
 - adapter.py imports nothing from this repository and reads ADAPTER_INPUT and
   ADAPTER_OUT, as the contract in models/README.md says.
@@ -133,7 +134,10 @@ def check_files(files, errors):
 def check_dataset(name, files, errors):
     """Checks one dataset folder. Returns its dataset.json, or None."""
     folder = Path("datasets") / name
-    check_folder(folder, files, errors)
+    readme = check_folder(folder, files, errors)
+    if readme.get("License") and "This dataset:" not in readme["License"]:
+        errors.append((folder / "README.md", None,
+                       'section "## License" must state "This dataset:" and its license'))
 
     recipe = folder / "recipe.py"
     if (ROOT / recipe).is_file():
