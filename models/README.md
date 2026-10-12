@@ -2,18 +2,98 @@
 
 One folder per model. An adapter is the only place that knows about its model:
 the alphabet (U or T), the context length, tokenization, and how tokens map back
-to nucleotides. It runs in its own environment and writes embeddings to the
-embedding cache. Diagnostics read the cache and never import a model.
+to nucleotides. It runs in its own environment, reads sequences from a file and
+writes their embeddings to a file. It imports nothing from this repository. The
+embedding runner in [`shared/`](../shared/) writes that input file from
+`load_dataset`, starts the adapter, and puts its output in the embedding cache.
+Diagnostics read the cache and never import a model.
 
 To add one, copy `_template/` to a folder named after the model, in lowercase
-with underscores so that it is importable (`rinalmo`, `rna_fm`), and fill in:
+with underscores (`rinalmo`, `rna_fm`), and fill in:
 
 | File | What it holds |
 |---|---|
-| `README.md` | The model card: source, weight license, input requirements |
+| `README.md` | The model card: source, weight license, input requirements, variants |
 | `pyproject.toml` | The model's environment |
 | `adapter.py` | The adapter |
 
 - **Weight license**: the README states the license of the original weights.
   Some are non-commercial.
 - **No weights in the repository**: the README says where to get them.
+
+## The adapter contract
+
+The runner calls the adapter once per dataset split, sequence column and
+variant, from the repository root, in the adapter's environment:
+
+```bash
+uv run --project models/<name> python models/<name>/adapter.py
+```
+
+It passes everything in environment variables. Paths are absolute.
+
+| Variable | What it holds |
+|---|---|
+| `ADAPTER_INPUT` | The sequences to embed: a tab-separated file with a header and the columns `id` and `sequence` |
+| `ADAPTER_OUT` | The output folder, which the runner creates. Write `embeddings.npz` here |
+| `ADAPTER_VARIANT` | The variant to run, for example `default` |
+| `ADAPTER_LEVEL` | `sequence` for one vector per sequence, `nucleotide` for one vector per nucleotide |
+| `ADAPTER_DEVICE` | Where to run, for example `cuda` or `cpu` |
+
+### Input
+
+- One row per row of the split, in the split's order. `id` is the row's
+  permanent ID from `load_dataset`.
+- The sequence is exactly as the dataset stores it: U or T, upper or lower
+  case, possibly with `N` or other symbols. Converting it is the adapter's job.
+- A dataset with several sequence columns (for example a miRNA and its target)
+  gets one run per column, so each sequence is embedded on its own.
+
+### Output
+
+`embeddings.npz`, written with `numpy.savez`:
+
+| Array | `sequence` level | `nucleotide` level |
+|---|---|---|
+| `id` | The input's IDs, in input order, as a string array (not an object array, so that it loads without pickle) | The same |
+| `embedding` | float32, shape (sequences, dimensions) | float16, shape (nucleotides, dimensions): one row per nucleotide, the sequences one after the other |
+| `offset` | Not written | int64, shape (sequences + 1): the rows of sequence `i` are `offset[i]` up to `offset[i + 1]` |
+
+- Every input row gets an embedding. The runner rejects an output whose `id`
+  array differs from the input's.
+- At `nucleotide` level, each sequence gets exactly as many rows as it has
+  nucleotides in the input. For a k-mer or BPE model, the variant says how a
+  token's vector maps back to the nucleotides it covers.
+- Run the model in evaluation mode: no dropout, no gradients.
+- The adapter may write logs to the same folder. The runner reads only
+  `embeddings.npz`.
+
+### Variants
+
+A variant fixes every choice that changes the numbers: the layer, how token
+vectors are pooled into one vector per sequence, and what happens to a
+sequence longer than the model's context.
+
+- **`default`** follows the model authors' recommendation. If they give none,
+  it takes the last layer and the mean over the sequence's tokens, without
+  special tokens (`CLS`, `EOS`, padding).
+- **Any other variant** has a name, and the README says what it changes and
+  why.
+- **Long sequences**: the variant says whether to truncate or to chunk. At
+  `nucleotide` level every nucleotide needs a vector, so only chunking works
+  there.
+
+The adapter README lists its variants, `default` first, under "Embeddings".
+
+### Running an adapter by hand
+
+The contract needs nothing from the rest of the repository, so an adapter can
+be tried on its own:
+
+```bash
+printf 'id\tsequence\nx1\tACGUACGUAC\n' > /tmp/input.tsv
+mkdir -p /tmp/out
+ADAPTER_INPUT=/tmp/input.tsv ADAPTER_OUT=/tmp/out ADAPTER_VARIANT=default \
+ADAPTER_LEVEL=sequence ADAPTER_DEVICE=cpu \
+  uv run --project models/<name> python models/<name>/adapter.py
+```
