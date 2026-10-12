@@ -64,7 +64,7 @@ almost any embedding, including that of an untrained model. So every
 diagnostic also runs on two control embeddings, which come through the adapter
 contract like any model:
 
-- **k-mer frequencies**: an adapter with no model.
+- **k-mer frequencies**: an adapter with no model, [`models/kmer`](../models/kmer/).
 - **Random weights**: a variant of the model's own adapter, with the
   architecture of the trained model and untrained weights.
 
