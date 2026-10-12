@@ -1,0 +1,11 @@
+{
+  "schema_version": "1.0",
+  "collection": "genomic-benchmarks-qc",
+  "collection_doi": "<none yet>",
+  "licence": {
+    "name": null,
+    "url": null,
+    "redistribution": "unknown",
+    "note": "The datasets come from different upstream sources, so each one records its own licence in its dataset.json. This fallback permits nothing."
+  }
+}

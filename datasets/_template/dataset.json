@@ -1,0 +1,24 @@
+{
+  "dataset_name": "<same as the folder name>",
+  "major_version": "v1",
+  "task_description": "<one sentence: what is predicted from what>",
+  "dataset_doi": "<https://doi.org/... of the upstream publication>",
+  "species": "<Genus species; separate several with |>",
+  "molecular_level": "RNA",
+  "task_type": "<a task_type value from schemas/metadata.schema.json>",
+  "task_category": "<for example RNA Processing Prediction>",
+  "seq_col": ["sequence"],
+  "label_col": "label",
+  "label_categories": {
+    "0": "<what class 0 means>",
+    "1": "<what class 1 means>"
+  },
+  "splits": ["train", "val", "test"],
+  "excluded": null,
+  "licence": {
+    "name": "<licence name, for example CC BY 4.0; null if upstream states none>",
+    "url": "<where the licence was read>",
+    "redistribution": "<permitted | denied | unknown>",
+    "note": "<the evidence for the redistribution value>"
+  }
+}
