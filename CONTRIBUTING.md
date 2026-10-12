@@ -39,8 +39,8 @@ This is the working repository for the BioHackathon Germany 2026 project
    on the files: `gb-qc evaluate-classes` on all splits (add `--regression`
    for a continuous label) and `gb-qc evaluate-splits` on train against test.
    Zip the output folder and attach it to the pull request.
-5. Commit the recipe folder only. The data files stay on your machine: the
-   recipe rebuilds them.
+5. Commit the recipe folder only, with the `split_hashes.json` that the build
+   step wrote. The data files stay on your machine: the recipe rebuilds them.
 
 ## Adding a model adapter
 
@@ -64,7 +64,8 @@ It can't build a dataset or run a model, so it checks what it can without them:
   left.
 - `dataset.json` passes the schema, apart from `split_metadata`, which the
   build step computes.
-- A recipe defines `build(raw_dir)`.
+- A recipe defines `build(raw_dir)`, and `split_hashes.json` has a
+  `split_hash` for each split.
 - An adapter imports nothing from this repository and reads `ADAPTER_INPUT` and
   `ADAPTER_OUT`.
 - No data files, weights or files larger than 1 MB are committed.

@@ -9,6 +9,7 @@ it checks what it can without them:
 - dataset.json passes the schema, apart from split_metadata, which the build
   step computes. It records a licence, and dataset_name is the folder name.
   The README's License section states the dataset's own license.
+- split_hashes.json gives a split_hash for each split in dataset.json.
 - recipe.py and adapter.py are valid Python. recipe.py defines build(raw_dir),
   and adapter.py holds more than a docstring.
 - adapter.py imports nothing from this repository and reads ADAPTER_INPUT and
@@ -46,6 +47,7 @@ PLACEHOLDER = re.compile(r"<(?!https?://\S+>)[A-Za-z][^<>]*>")
 # The repository's own top-level folders, which an adapter must not import.
 REPO_PACKAGES = {"shared", "diagnostics", "models", "explorations"}
 MODEL_NAME = re.compile(r"^[a-z][a-z0-9_]*$")
+SPLIT_HASH = re.compile(r"^[a-fA-F0-9]{64}$")  # as in the schema
 
 
 def repo_files():
@@ -165,7 +167,28 @@ def check_dataset(name, files, errors):
         errors.append((path, None, "missing licence: record the upstream licence"))
     if "split_metadata" in entry:
         errors.append((path, None, "remove split_metadata: the build step computes it"))
+    check_split_hashes(folder, entry.get("splits"), errors)
     return entry
+
+
+def check_split_hashes(folder, splits, errors):
+    """split_hashes.json pins the split_hash of each split from the reviewed build."""
+    path = folder / "split_hashes.json"
+    if not (ROOT / path).is_file():
+        errors.append((folder, None, "missing split_hashes.json: build the dataset, "
+                       "and commit the file the build step writes"))
+        return
+    try:
+        hashes = json.loads((ROOT / path).read_text())
+    except json.JSONDecodeError as error:
+        errors.append((path, error.lineno, f"not valid JSON: {error.msg}"))
+        return
+    if not isinstance(hashes, dict) or not all(
+            isinstance(value, str) and SPLIT_HASH.match(value) for value in hashes.values()):
+        errors.append((path, None, "must map each split to its split_hash"))
+    elif isinstance(splits, list) and sorted(hashes) != sorted(splits):
+        errors.append((path, None, "must have one split_hash per split in "
+                       f"dataset.json: {', '.join(map(str, splits))}"))
 
 
 def check_metadata(entries, errors):
