@@ -1,6 +1,7 @@
 # Shared code
 
-Code that more than one part of the repository uses: the metadata validator,
+Code that more than one part of the repository uses: the structure check that
+CI runs on every pull request (`check_structure.py`), the metadata validator,
 the dataset build step, the embedding runner, the embedding cache and the probe
 runner.
 
