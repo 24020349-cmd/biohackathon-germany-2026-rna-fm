@@ -44,14 +44,7 @@ leaderboard.
 The project is part of the [Genomic Benchmarks](https://genomic-benchmarks.github.io/)
 ecosystem. It builds what the hackathon needs and reuses the rest:
 
-```mermaid
-flowchart LR
-    R["Dataset recipes<br/>(this repo)"] --> D["genomic-benchmarks-data<br/>load_dataset()"]
-    R --> Q["genomic-benchmarks-qc<br/>dataset QC reports"]
-    D --> A["Model adapters<br/>(this repo)"]
-    A --> X["Diagnostics<br/>(this repo)"]
-    Q --> X
-```
+[![Dataset recipes (WP1a, this repository) feed genomic-benchmarks-data, which serves load_dataset() to the model adapters (WP2, this repository), and genomic-benchmarks-qc (WP1b), which produces QC reports and QC features. Adapters and QC both feed the diagnostics (WP3, this repository).](img/work-packages.png)](img/work-packages.png)
 
 - **Dataset recipes** turn published RNA data (splicing, RBP binding,
   translation, RNA modification, structure) into datasets in the
