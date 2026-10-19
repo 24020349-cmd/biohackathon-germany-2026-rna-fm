@@ -28,7 +28,7 @@ from almost any input, and then says little about the model.
 1. For each `alpha` in 10⁻³, 10⁻², …, 10⁶, fit on the train split and score on
    the validation split, with the target's primary metric. A dataset without a
    validation split uses 5-fold cross-validation on train instead, stratified
-   for classification.
+   for classification, and scores each `alpha` by its mean over the folds.
 2. Keep the `alpha` that scores best, and the probe fitted on train with it.
 3. Score that probe once on the test split.
 
@@ -44,6 +44,9 @@ grid means the grid was too narrow: report it.
 | Multi-label | Macro AUROC over the labels | |
 | Continuous label | Spearman | Pearson, R² |
 | Sequence property | R² | Spearman |
+
+For a binary label, AUPRC takes the larger of the two labels as the positive
+class: 1 of 0 and 1.
 
 ## Uncertainty
 
