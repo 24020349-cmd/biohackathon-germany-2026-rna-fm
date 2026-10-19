@@ -20,8 +20,10 @@ This is the working repository for the BioHackathon Germany 2026 project
 2. Work on a branch, or on a fork if you don't have write access.
 3. Open a pull request that names the issue (`Closes #12`), and fill in the
    checklist in its description.
-4. The work package lead reviews it. A pull request is merged once the checks
-   pass and one reviewer approves.
+4. The work package lead reviews it. For a dataset, the reviewer also builds
+   it on their own machine, from a fresh download, and the build must agree
+   with the pull request's `split_hashes.json`. A pull request is merged once
+   the checks pass and one reviewer approves.
 
 ## Adding a dataset
 
@@ -38,6 +40,8 @@ This is the working repository for the BioHackathon Germany 2026 project
 4. Run [`genomic-benchmarks-qc`](https://github.com/genomic-benchmarks/genomic-benchmarks-qc#quick-start)
    on the files: `gb-qc evaluate-classes` on all splits (add `--regression`
    for a continuous label) and `gb-qc evaluate-splits` on train against test.
+   `evaluate-splits` also needs MMseqs2, which gb-qc doesn't install: see its
+   [installation notes](https://github.com/genomic-benchmarks/genomic-benchmarks-qc#installation).
    Zip the output folder and attach it to the pull request.
 5. Commit the recipe folder only, with the `split_hashes.json` that the build
    step wrote. The data files stay on your machine: the recipe rebuilds them.

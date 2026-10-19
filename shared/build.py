@@ -57,7 +57,8 @@ def run_recipe(name, raw_dir):
 
 def check_tables(tables, entry):
     """Stops unless build() returned one table per split, each with the columns
-    that dataset.json names, and none with id or row_index."""
+    that dataset.json names and none with id or row_index. The label of a
+    classification task holds integer codes that label_categories names."""
     if not isinstance(tables, dict) or sorted(tables) != sorted(entry["splits"]):
         sys.exit(f"build() must return one table per split: {', '.join(entry['splits'])}")
     if not isinstance(entry["label_col"], str):
@@ -75,6 +76,13 @@ def check_tables(tables, entry):
             if table[column].dtype == object and table[column].map(
                     lambda value: isinstance(value, (list, tuple, np.ndarray))).any():
                 sys.exit(f"not yet: {column} in {split} holds lists, which need Parquet")
+        label = table[entry["label_col"]]
+        named = set(entry.get("label_categories") or {})
+        if "classification" in entry["task_type"] and not (
+                pd.api.types.is_integer_dtype(label)
+                and {str(code) for code in label.unique()} <= named):
+            sys.exit(f"{entry['label_col']} in {split} must hold integer codes, such as 0 "
+                     "and 1, that label_categories in dataset.json names")
 
 
 def check_split_hashes(name, tables, entry):
@@ -92,8 +100,8 @@ def check_split_hashes(name, tables, entry):
     if differ:
         sys.exit(f"the rows of {', '.join(differ)} differ from split_hashes.json: the "
                  "upstream data or the recipe changed. To change the rows on purpose, "
-                 "raise major_version in dataset.json, delete split_hashes.json and "
-                 "build again.")
+                 "delete split_hashes.json and build again. If the dataset is already "
+                 "merged, also raise major_version in dataset.json.")
 
 
 def describe(table, entry, path):

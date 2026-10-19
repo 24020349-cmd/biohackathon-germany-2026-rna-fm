@@ -52,8 +52,9 @@ Don't run `recipe.py` itself: the build step loads it by its file path. Then it:
 2. Calls `build(raw_dir)` in `recipe.py`, which returns one pandas DataFrame
    per split in `dataset.json`, for example
    `{"train": ..., "val": ..., "test": ...}`.
-3. Checks the tables against `dataset.json`: the split names, and the columns
-   that `seq_col` and `label_col` name.
+3. Checks the tables against `dataset.json`: the split names, the columns
+   that `seq_col` and `label_col` name, and the class codes of a
+   classification task.
 4. Compares each split's `split_hash` with `split_hashes.json`, and stops if
    one differs (see [Pinned splits](#pinned-splits)). If the file isn't there,
    it writes it.
@@ -74,6 +75,9 @@ A recipe:
 - **Returns** the sequence and label columns under the names `dataset.json`
   gives them. Other columns, for example a gene ID, may stay. It doesn't add
   `id` or `row_index`.
+- **Codes the classes** of a classification task as integers, such as 0 and
+  1, and `label_categories` in `dataset.json` names each code. This is
+  gb-data's format: its schema allows only numbers as labels.
 - **Is deterministic**: the same downloads give the same rows in the same
   order. A random split uses a seed fixed in the recipe. `split_hashes.json`
   catches a build that differs.
@@ -117,8 +121,10 @@ differs means that the upstream data or the recipe changed, and the build step
 stops. The hash covers the sequences, not the labels. It isn't the SHA-256 of
 the file: two machines can write the same rows to files with different bytes.
 
-To change the rows of a merged dataset on purpose, raise `major_version` in
-`dataset.json`, delete `split_hashes.json` and build again.
+To change the rows on purpose, delete `split_hashes.json` and build again. If
+the dataset is already merged, also raise `major_version` in `dataset.json`,
+because its IDs are in use on other machines. Before the merge, keep
+`major_version` as it is.
 
 ## Where the data goes
 
