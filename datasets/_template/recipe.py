@@ -8,7 +8,9 @@ dataset.json:
         ...
         return {"train": train, "val": val, "test": test}
 
-- Download into raw_dir only, and reuse a file that is already there.
+- Read the files in source.json from raw_dir. The build step downloads them
+  and checks their SHA-256 before it calls build(), so download nothing here.
+  Keep intermediate files in raw_dir.
 - Return the sequence and label columns under the names dataset.json gives
   them. Don't add `id` or `row_index`: the build step adds them, and writes the
   files.

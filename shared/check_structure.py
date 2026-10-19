@@ -10,6 +10,7 @@ it checks what it can without them:
   step computes. It records a licence, and dataset_name is the folder name.
   The README's License section states the dataset's own license.
 - split_hashes.json gives a split_hash for each split in dataset.json.
+- source.json passes schemas/source.schema.json.
 - recipe.py and adapter.py are valid Python. recipe.py defines build(raw_dir),
   and adapter.py holds more than a docstring.
 - adapter.py imports nothing from this repository and reads ADAPTER_INPUT and
@@ -117,9 +118,17 @@ def check_folder(folder, files, errors):
             errors.append((readme, None, f'missing section "## {heading}"'))
         elif not have[heading].strip():
             errors.append((readme, None, f'section "## {heading}" is empty'))
-    for name in sorted(present & {"README.md", "dataset.json"}):
+    for name in sorted(present & {"README.md", "dataset.json", "source.json"}):
         check_placeholders(folder / name, errors)
     return have
+
+
+def check_schema(path, document, schema_name, errors):
+    """Reports where a document doesn't match schemas/<schema_name>."""
+    schema = json.loads((ROOT / "schemas" / schema_name).read_text())
+    for error in Draft202012Validator(schema).iter_errors(document):
+        field = ".".join(str(part) for part in error.absolute_path) or "top level"
+        errors.append((path, None, f"{field}: {error.message}"))
 
 
 def check_files(files, errors):
@@ -149,6 +158,7 @@ def check_dataset(name, files, errors):
                                         and node.name == "build" for node in tree.body):
             errors.append((recipe, None, "must define build(raw_dir) (see "
                            "datasets/README.md)"))
+    check_sources(folder, errors)
 
     path = folder / "dataset.json"
     if not (ROOT / path).is_file():
@@ -169,6 +179,19 @@ def check_dataset(name, files, errors):
         errors.append((path, None, "remove split_metadata: the build step computes it"))
     check_split_hashes(folder, entry.get("splits"), errors)
     return entry
+
+
+def check_sources(folder, errors):
+    """source.json lists the upstream files that the recipe reads."""
+    path = folder / "source.json"
+    if not (ROOT / path).is_file():
+        return
+    try:
+        sources = json.loads((ROOT / path).read_text())
+    except json.JSONDecodeError as error:
+        errors.append((path, error.lineno, f"not valid JSON: {error.msg}"))
+        return
+    check_schema(path, sources, "source.schema.json", errors)
 
 
 def check_split_hashes(folder, splits, errors):

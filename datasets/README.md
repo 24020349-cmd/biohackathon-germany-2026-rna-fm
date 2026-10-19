@@ -10,7 +10,8 @@ To add one, copy `_template/` to a folder named after the dataset and fill in:
 |---|---|
 | `README.md` | The task card: biological question, source, input, label, splits, metric, known confounders |
 | `dataset.json` | The hand-written part of the dataset's metadata entry. The field meanings are the `description`s in [`schemas/metadata.schema.json`](../schemas/metadata.schema.json) |
-| `recipe.py` | Downloads the upstream data and returns one table per split, as [Building a dataset](#building-a-dataset) says |
+| `recipe.py` | Turns the upstream files into one table per split, as [Building a dataset](#building-a-dataset) says |
+| `source.json` | The upstream files that `recipe.py` reads, by URL and SHA-256 (see [Pinned downloads](#pinned-downloads)) |
 | `split_hashes.json` | The `split_hash` of each split. The build step writes it on the first build; commit it (see [Pinned splits](#pinned-splits)) |
 
 Candidates that have a task card but no recipe yet are in
@@ -45,20 +46,23 @@ uv run python -m shared.build <dataset_name>
 
 Don't run `recipe.py` itself: the build step loads it by its file path. Then it:
 
-1. Calls `build(raw_dir)` in `recipe.py`, which returns one pandas DataFrame
+1. Downloads each file in `source.json` into `raw_dir`, and checks its
+   SHA-256. A file that is already there is checked, not downloaded again. It
+   stops if a checksum differs (see [Pinned downloads](#pinned-downloads)).
+2. Calls `build(raw_dir)` in `recipe.py`, which returns one pandas DataFrame
    per split in `dataset.json`, for example
    `{"train": ..., "val": ..., "test": ...}`.
-2. Checks the tables against `dataset.json`: the split names, and the columns
+3. Checks the tables against `dataset.json`: the split names, and the columns
    that `seq_col` and `label_col` name.
-3. Compares each split's `split_hash` with `split_hashes.json`, and stops if
+4. Compares each split's `split_hash` with `split_hashes.json`, and stops if
    one differs (see [Pinned splits](#pinned-splits)). If the file isn't there,
    it writes it.
-4. Adds the `id` and `row_index` columns in front, with gb-data's
+5. Adds the `id` and `row_index` columns in front, with gb-data's
    `sequence_ids`.
-5. Writes each split to the data root (see [Where the data goes](#where-the-data-goes)):
+6. Writes each split to the data root (see [Where the data goes](#where-the-data-goes)):
    as gzipped CSV, or as Parquet if a column holds lists, which CSV would read
    back as strings.
-6. Computes each split's `split_metadata` (checksums, lengths, labels) and
+7. Computes each split's `split_metadata` (checksums, lengths, labels) and
    combines it with `collection.json` and every `dataset.json` into the
    collection's metadata file. Nobody edits that file by hand.
 
@@ -70,11 +74,30 @@ A recipe:
 - **Is deterministic**: the same downloads give the same rows in the same
   order. A random split uses a seed fixed in the recipe. `split_hashes.json`
   catches a build that differs.
-- **Downloads only into `raw_dir`**, and keeps its intermediate files there.
-  It uses a file that is already there instead of downloading it again.
+- **Reads its input from `raw_dir`**: the files in `source.json`, which the
+  build step downloads. It downloads nothing itself, and keeps its
+  intermediate files in `raw_dir`.
 - **Runs in the root environment**. Add a package it needs to the root
   `pyproject.toml` with `uv add <package>`.
 - **May import from `shared`**.
+
+### Pinned downloads
+
+Upstream files change, and some disappear. `source.json` pins each file that
+the recipe reads, so that a changed file stops the build instead of changing
+the dataset. It is a JSON list, with one entry per file:
+
+| Field | What it holds |
+|---|---|
+| `file` | The file name in `raw_dir` |
+| `url` | Where the build step downloads it |
+| `sha256` | The SHA-256 of the file that the reviewed build used |
+| `accessed` | The date of that download, as `YYYY-MM-DD` |
+| `note` | Optional: what a person needs to know to get the file, for example that its original host is gone |
+
+A file that the build step can't download, for example one behind a login,
+goes into `raw_dir` by hand. The build step checks it like any other. A recipe
+that downloads nothing, such as `planted_gc`, has an empty list.
 
 ### Pinned splits
 
@@ -100,7 +123,7 @@ repository, which git ignores, or the folder that the environment variable
 
 | Path under the data root | What it holds |
 |---|---|
-| `raw/<dataset_name>/` | The recipe's downloads: its `raw_dir` |
+| `raw/<dataset_name>/` | The downloads of the files in `source.json`: the recipe's `raw_dir` |
 | `<collection>/<dataset_name>_<split>.csv.gz` | The built splits (`.parquet` for a split with a list-valued column) |
 | `<collection>/<collection>_metadata.json` | The collection's metadata, from the build step |
 | `cache/` | Embeddings, as [`shared/README.md`](../shared/README.md#embedding-cache) says |

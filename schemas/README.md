@@ -6,3 +6,7 @@
 `genomic-benchmarks-data/genomic_benchmarks_data/metadata/`. The extensions the
 RNA tasks need are added here backward compatibly: every document that is
 valid under 1.0 stays valid.
+
+The other schemas are this repository's own:
+
+- `source.schema.json`: `source.json` in each dataset recipe folder.

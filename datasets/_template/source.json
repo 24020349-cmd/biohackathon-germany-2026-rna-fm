@@ -1,0 +1,8 @@
+[
+  {
+    "file": "<the file name in raw_dir that recipe.py reads>",
+    "url": "<where the build step downloads the file>",
+    "sha256": "<SHA-256 of the file that the reviewed build used>",
+    "accessed": "<the date of that download, as YYYY-MM-DD>"
+  }
+]

@@ -28,7 +28,7 @@ This is the working repository for the BioHackathon Germany 2026 project
 1. If the dataset has a task card in [`datasets/_candidates/`](datasets/_candidates/),
    start from it, and settle its `TODO`s.
 2. Copy [`datasets/_template/`](datasets/_template/) to
-   `datasets/<dataset_name>/`, and fill in the three files as
+   `datasets/<dataset_name>/`, and fill in the four files as
    [`datasets/README.md`](datasets/README.md) says. The task card becomes the
    folder's `README.md`. Delete it from `_candidates/`.
 3. Build it from the repository root with
@@ -66,6 +66,7 @@ It can't build a dataset or run a model, so it checks what it can without them:
   build step computes.
 - A recipe defines `build(raw_dir)`, and `split_hashes.json` has a
   `split_hash` for each split.
+- `source.json` passes its schema in [`schemas/`](schemas/).
 - An adapter imports nothing from this repository and reads `ADAPTER_INPUT` and
   `ADAPTER_OUT`.
 - No data files, weights or files larger than 1 MB are committed.
