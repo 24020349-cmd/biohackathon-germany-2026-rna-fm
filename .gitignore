@@ -220,6 +220,8 @@ __marimo__/
 CLAUDE.md
 TASKS.md
 PLAN.md
+DECISIONS.md
+GLOSSARY.md
 
 # Built datasets, upstream downloads and cached embeddings: rebuilt from the
 # recipes and adapters, never committed
