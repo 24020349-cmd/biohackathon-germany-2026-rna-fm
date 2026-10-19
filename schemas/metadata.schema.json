@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://example.org/genbench2/datasets/metadata.schema.json",
-  "title": "Dataset Collection Metadata",
-  "description": "Schema for collection-level metadata files such as BEACON_metadata.json, GUANinE_metadata.json, and genomic-benchmarks_metadata.json.",
+  "$id": "https://example.org/genbench2/packages/genomic-benchmarks-data/metadata.schema.json",
+  "title": "genomic-benchmarks-data Package Metadata",
+  "description": "Schema for included collection metadata distributed with the genomic-benchmarks-data package. Local dataset_path values are intentionally omitted.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -28,7 +28,7 @@
     },
     "licence": {
       "$ref": "#/$defs/licence",
-      "description": "The collection's licence, and specifically whether its split files may be republished. Required, because the freeze step has to decide whether a frozen split file may be published or only its split_hash, and a missing value must fail rather than default. A dataset entry may override it where a collection mixes licences."
+      "description": "The collection's licence, and specifically whether its split files may be republished. Required, because publish_datasets.py has to decide whether a split's file may be uploaded or must be left at its original source, and a missing value must fail rather than default. A dataset entry may override it where a collection mixes licences."
     },
     "datasets": {
       "type": "array",
@@ -62,7 +62,7 @@
             "denied",
             "unknown"
           ],
-          "description": "Whether this repository may republish the split files. The one field the freeze step branches on: permitted writes the sequence ID as a column in a publishable file, and denied or unknown publish only the split_hash, leaving the file to be fetched from its original source. unknown is kept distinct from denied on purpose - an unanswered licence is not a refusal, and answering one flips a collection over in a single edit."
+          "description": "Whether this repository may republish the split files. The one field publish_datasets.py branches on: permitted uploads the file, and denied or unknown leave it to be fetched from its original source, with only dataset_url and sha256 naming it. unknown is kept distinct from denied on purpose - an unanswered licence is not a refusal, and answering one flips a collection over in a single edit."
         },
         "note": {
           "$ref": "#/$defs/nullableString",
@@ -201,7 +201,7 @@
     },
     "splitMetadataEntry": {
       "type": "object",
-      "description": "Metadata for one split (for example train/val/test/validation).",
+      "description": "Metadata for one split (for example train/val/test).",
       "additionalProperties": false,
       "required": [
         "seq_alphabet",
@@ -209,10 +209,8 @@
         "dataset_size",
         "class_ratio",
         "all_columns",
-        "dataset_path",
         "dataset_url",
-        "sha256",
-        "split_hash"
+        "sha256"
       ],
       "properties": {
         "seq_length": {
@@ -238,11 +236,7 @@
         },
         "all_columns": {
           "$ref": "#/$defs/stringArray",
-          "description": "All columns present in the split file at dataset_path, including the id and row_index columns the freeze step materialises. Describes the local frozen copy, which for a collection whose licence bars republication is not the file dataset_url serves - use split_hash to check alignment against that one."
-        },
-        "dataset_path": {
-          "type": "string",
-          "description": "Relative path to the split dataset file within the local corpus, as the QC pipelines read it. Kept alongside dataset_url: the path is how this repository's pipelines resolve the file locally, the URL is where a user of the released corpus fetches it."
+          "description": "All columns present in the released split file, including the id and row_index columns when materialised by the publisher."
         },
         "dataset_url": {
           "type": "string",
@@ -253,16 +247,11 @@
           "type": "string",
           "pattern": "^[a-fA-F0-9]{64}$",
           "description": "SHA256 checksum of the split dataset file used to verify file integrity."
-        },
-        "split_hash": {
-          "type": "string",
-          "pattern": "^[a-fA-F0-9]{64}$",
-          "description": "SHA256 over this split's sequence columns, in frozen row order, computed at freeze time. Deliberately not a hash of the file: it has to be computable both from the frozen CSV here and from whatever the original source serves, which differ in compression, in format - three collections are published as parquet - and in whether they carry an ID column at all. Hashing the sequences in order is the largest thing invariant to all of that, which is what lets a split whose file cannot be republished still have frozen IDs: a consumer composes the index from row order and checks it against this value before returning a row. It also enforces the immutability promise, catching a split file that changed without a version bump."
         }
       }
     },
     "splitMetadata": {
-      "description": "Mapping from split name (for example train, val, validation, test) to split-specific metadata.",
+      "description": "Mapping from split name (for example train, val, test) to split-specific metadata.",
       "oneOf": [
         {
           "type": "object",
@@ -278,27 +267,31 @@
     },
     "datasetEntry": {
       "type": "object",
-      "description": "Metadata for one dataset/task within the collection.",
+      "description": "Metadata for one included dataset/task within the collection. Excluded source datasets are omitted from this package.",
       "additionalProperties": false,
       "required": [
         "dataset_name",
+        "core_set",
         "task_description",
         "species",
         "task_type",
         "seq_col",
         "label_col",
-        "splits",
-        "excluded"
+        "splits"
       ],
       "properties": {
         "dataset_name": {
           "type": "string",
           "description": "Dataset identifier/name."
         },
+        "core_set": {
+          "type": "boolean",
+          "description": "Whether this dataset belongs to the benchmark core set."
+        },
         "major_version": {
           "type": "string",
           "pattern": "^v[0-9]+$",
-          "description": "The major version of this dataset's data - not of the schema, which is schema_version, and not a version of this document. It is the third field of every sequence ID in the dataset (<collection>:<dataset>:<major version>:<split>:<index>) and the path prefix its published files sit under, so it is the one part of an identity that says whether a result computed last year still refers to the same sequences. Recorded here because a consumer cannot otherwise learn it: a split this project may republish carries its IDs in the file and can be asked, but a split whose licence bars re-upload is served by its original source without them, and the consumer composes them from row order after checking split_hash - which fixes the index and the row order but says nothing about the version they belong to. Bumped when a dataset's sequences change: indices restart at zero, the files move to a new prefix rather than being rewritten in place, and every previously published result keeps naming the old version."
+          "description": "The major version of this dataset's data - not of the schema, which is schema_version, and not a version of this document. It is the third field of every sequence ID in the dataset (<collection>:<dataset>:<major version>:<split>:<index>) and the path prefix its published files sit under, so it is the one part of an identity that says whether a result computed last year still refers to the same sequences. Written by the collection's curation notebook from DEFAULT_MAJOR_VERSION in curation/utils.py, the same constant write_split stamps into the IDs it mints, so this field and the files cannot claim different versions of the same rows. Recorded here because a consumer cannot otherwise learn it for every split: one this project may republish carries its IDs in the file and can be asked, but one whose licence bars re-upload is served by its original source without them and has its index composed from row order. Bumped when a dataset's sequences change: indices restart at zero, the files move to a new prefix rather than being rewritten in place, and every previously published result keeps naming the old version."
         },
         "task_description": {
           "type": "string",
@@ -372,10 +365,6 @@
           ],
           "description": "Available split names for this dataset entry."
         },
-        "excluded": {
-          "$ref": "#/$defs/nullableString",
-          "description": "Reason why this dataset is excluded from the benchmark, or null if included."
-        },
         "split_metadata": {
           "$ref": "#/$defs/splitMetadata",
           "description": "Per-split metadata for included datasets."
@@ -393,6 +382,25 @@
           ],
           "description": "Molecular level represented by the dataset."
         },
+        "positive_label": {
+          "$ref": "#/$defs/nullableString",
+          "description": "Label value treated as the positive class for scoring, or null when the task has no positive class."
+        },
+        "scoring_splits": {
+          "description": "Split names used for benchmark scoring, or null when the dataset is not scored.",
+          "oneOf": [
+            {
+              "$ref": "#/$defs/stringArray"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "scoring_metric": {
+          "$ref": "#/$defs/nullableString",
+          "description": "Metric used for benchmark scoring, or null when no scoring metric is specified."
+        },
         "dataset_doi": {
           "type": "string",
           "description": "Primary publication or source DOI for the dataset in the collection."
@@ -404,13 +412,7 @@
       },
       "allOf": [
         {
-          "if": {
-            "properties": {
-              "excluded": {
-                "type": "null"
-              }
-            }
-          },
+          "if": true,
           "then": {
             "required": [
               "major_version",
@@ -445,7 +447,14 @@
                 ]
               },
               "splits": {
-                "$ref": "#/$defs/stringArray"
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/stringArray"
+                  },
+                  {
+                    "minItems": 1
+                  }
+                ]
               },
               "split_metadata": {
                 "allOf": [
@@ -467,9 +476,6 @@
               "task_type"
             ],
             "properties": {
-              "excluded": {
-                "type": "null"
-              },
               "task_type": {
                 "pattern": "classification"
               }

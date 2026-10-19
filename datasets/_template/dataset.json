@@ -14,7 +14,7 @@
     "1": "<what class 1 means>"
   },
   "splits": ["train", "val", "test"],
-  "excluded": null,
+  "core_set": false,
   "licence": {
     "name": "<licence name, for example CC BY 4.0; null if upstream states none>",
     "url": "<where the licence was read>",

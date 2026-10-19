@@ -47,7 +47,7 @@ PLACEHOLDER = re.compile(r"<(?!https?://\S+>)[A-Za-z][^<>]*>")
 # The repository's own top-level folders, which an adapter must not import.
 REPO_PACKAGES = {"shared", "diagnostics", "models", "explorations"}
 MODEL_NAME = re.compile(r"^[a-z][a-z0-9_]*$")
-SPLIT_HASH = re.compile(r"^[a-fA-F0-9]{64}$")  # as in the schema
+SPLIT_HASH = re.compile(r"^[a-fA-F0-9]{64}$")  # a SHA-256 hex digest
 
 
 def repo_files():

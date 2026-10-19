@@ -13,7 +13,7 @@
     "1": "contains UGCAUG, GC content 0.45-0.65"
   },
   "splits": ["train", "val", "test"],
-  "excluded": null,
+  "core_set": false,
   "licence": {
     "name": "CC BY 4.0",
     "url": "https://creativecommons.org/licenses/by/4.0/",

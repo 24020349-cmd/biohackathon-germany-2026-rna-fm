@@ -29,6 +29,8 @@ report attached.
 - **License**: every recipe records its upstream license in `licence` in
   `dataset.json`. If the upstream license forbids redistribution, commit the
   recipe only, never data files.
+- **`core_set`** in `dataset.json` is `false`. Which datasets are in the core
+  set is decided in `genomic-benchmarks-data`, not here.
 - **No `__init__.py` in this folder**: code runs from the repository root, and a
   `datasets` package here would shadow the Hugging Face `datasets` library.
 
@@ -56,9 +58,9 @@ Don't run `recipe.py` itself: the build step loads it by its file path. Then it:
 5. Writes each split to the data root (see [Where the data goes](#where-the-data-goes)):
    as gzipped CSV, or as Parquet if a column holds lists, which CSV would read
    back as strings.
-6. Computes each split's `split_metadata` (checksums, `split_hash`, lengths,
-   labels) and combines it with `collection.json` and every `dataset.json`
-   into the collection's metadata file. Nobody edits that file by hand.
+6. Computes each split's `split_metadata` (checksums, lengths, labels) and
+   combines it with `collection.json` and every `dataset.json` into the
+   collection's metadata file. Nobody edits that file by hand.
 
 A recipe:
 
