@@ -35,7 +35,8 @@ as one folder, for example the ones precomputed for a large model.
 `run.json` holds:
 
 - the eight parts of the path
-- `split_hash`: the split's, from its metadata
+- `split_hash`: the split's, computed with [`split_hash.py`](split_hash.py)
+  from the split that `load_dataset` returns
 - `adapter_hash`: SHA-256 over the adapter's `adapter.py`, `pyproject.toml` and
   `uv.lock`. The adapter pins its weights in `adapter.py`, so new weights
   change it too

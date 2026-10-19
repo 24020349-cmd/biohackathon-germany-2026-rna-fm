@@ -108,9 +108,11 @@ same rows in the same order, or one `id` names different sequences on
 different machines.
 
 `split_hashes.json` holds the `split_hash` of each split from the build that
-was reviewed: SHA-256 over the sequence columns, in row order. A build that
+was reviewed: SHA-256 over the sequence columns, in row order, as
+[`shared/split_hash.py`](../shared/split_hash.py) computes it. A build that
 differs means that the upstream data or the recipe changed, and the build step
-stops. The hash covers the sequences, not the labels.
+stops. The hash covers the sequences, not the labels. It isn't the SHA-256 of
+the file: two machines can write the same rows to files with different bytes.
 
 To change the rows of a merged dataset on purpose, raise `major_version` in
 `dataset.json`, delete `split_hashes.json` and build again.
