@@ -15,6 +15,7 @@ with underscores (`rinalmo`, `rna_fm`), and fill in:
 | File | What it holds |
 |---|---|
 | `README.md` | The model card: source, weight license, input requirements, variants |
+| `model.yaml` | The variants and the training data, for code to read. [`schemas/model.schema.json`](../schemas/model.schema.json) gives the fields |
 | `pyproject.toml` | The model's environment |
 | `adapter.py` | The adapter |
 | `uv.lock` | The exact package versions. uv writes it; commit it, so that every machine runs the same environment |
@@ -82,13 +83,30 @@ sequence longer than the model's context.
 - **`default`** follows the model authors' recommendation. If they give none,
   it takes the last layer and the mean over the sequence's tokens, without
   special tokens (`CLS`, `EOS`, padding).
-- **Any other variant** has a name, and the README says what it changes and
+- **Any other variant** has a lowercase name, and says what it changes and
   why.
 - **Long sequences**: the variant says whether to truncate or to chunk. At
   `nucleotide` level every nucleotide needs a vector, so only chunking works
   there.
 
-The adapter README lists its variants, `default` first, under "Embeddings".
+`model.yaml` lists the variants that the adapter accepts, each with a short
+description. The README describes each one under "Embeddings", `default`
+first.
+
+### Training data
+
+A model can score well on a dataset because it saw the dataset in training.
+`training_data` in `model.yaml` lists what the weights saw before this project
+used them:
+
+- `corpora`: the sequence corpora of pretraining, with the version that the
+  authors used.
+- `datasets`: the benchmark datasets that the weights were trained or tuned on,
+  or that the authors developed the model on, as `collection/dataset_name`.
+  The diagnostic report shows these (model, dataset) pairs apart from the
+  others.
+
+Take both from the paper and its supplement.
 
 ### Running an adapter by hand
 

@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Model card",
+  "description": "model.yaml in a model adapter folder: the facts about the model that code reads. The adapter's README explains them.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["variants", "training_data"],
+  "properties": {
+    "variants": {
+      "description": "The variants that the adapter accepts in ADAPTER_VARIANT, by name. The name is part of the embedding cache path. default follows the model authors' recommendation; the description of any other variant says what it changes and why.",
+      "type": "object",
+      "required": ["default"],
+      "propertyNames": {"pattern": "^[a-z][a-z0-9_-]*$"},
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["description"],
+        "properties": {
+          "description": {"type": "string", "minLength": 1}
+        }
+      }
+    },
+    "training_data": {
+      "description": "What the weights saw before this project used them.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["corpora", "datasets"],
+      "properties": {
+        "corpora": {
+          "description": "The sequence corpora that the weights were pretrained on, with the version that the authors used.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "version", "url"],
+            "properties": {
+              "name": {"type": "string", "minLength": 1},
+              "version": {"type": ["string", "number"]},
+              "url": {"type": "string", "pattern": "^https?://"}
+            }
+          }
+        },
+        "datasets": {
+          "description": "Benchmark datasets that the weights were trained or tuned on, or that the authors developed the model on, as collection/dataset_name. The diagnostic report shows each of these (model, dataset) pairs apart from the others.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {"type": "string", "pattern": "^[^/:\\s]+/[^/:\\s]+$"}
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,24 @@
+# The facts about the model that code reads. The README explains them, and
+# schemas/model.schema.json gives the fields.
+
+# The variants that the adapter accepts in ADAPTER_VARIANT. `default` follows
+# the model authors' recommendation. Any other variant gets a lowercase name,
+# and its description says what it changes and why. The README describes each
+# variant under "Embeddings".
+variants:
+  default:
+    description: <the layer, how token vectors are pooled, and what happens to a sequence longer than the context>
+
+# What the weights saw before this project used them.
+training_data:
+  # The corpora that the weights were pretrained on, with the version that the
+  # authors used.
+  corpora:
+    - name: <corpus, for example RNAcentral>
+      version: <release, or the date when the authors downloaded it>
+      url: <where the corpus is described>
+  # Benchmark datasets that the weights were trained or tuned on, or that the
+  # authors developed the model on, as collection/dataset_name, for example
+  # BEACON/Isoform. The diagnostic report shows each of these (model, dataset)
+  # pairs apart from the others. Leave the list empty if there are none.
+  datasets: []

@@ -66,7 +66,8 @@ It can't build a dataset or run a model, so it checks what it can without them:
   build step computes.
 - A recipe defines `build(raw_dir)`, and `split_hashes.json` has a
   `split_hash` for each split.
-- `source.json` passes its schema in [`schemas/`](schemas/).
+- `source.json` and `model.yaml` pass their schemas in [`schemas/`](schemas/),
+  and an adapter's README describes each variant that `model.yaml` lists.
 - An adapter imports nothing from this repository and reads `ADAPTER_INPUT` and
   `ADAPTER_OUT`.
 - No data files, weights or files larger than 1 MB are committed.

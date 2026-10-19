@@ -22,3 +22,4 @@ Model adapter:
 
 - [ ] The adapter ran by hand at each level the model supports, and `embeddings.npz` matches the contract in `models/README.md`
 - [ ] The README states the weight license and where to get the weights, and `adapter.py` pins their version
+- [ ] `training_data` in `model.yaml` lists the corpora and benchmark datasets that the paper says the weights saw

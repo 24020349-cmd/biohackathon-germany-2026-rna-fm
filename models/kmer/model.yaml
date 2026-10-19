@@ -1,0 +1,11 @@
+# The facts about the model that code reads. The README explains them, and
+# schemas/model.schema.json gives the fields.
+
+variants:
+  default:
+    description: The frequency of each k-mer, for k = 1 to 4, side by side (340 dimensions)
+
+# A control with no weights: it saw no data.
+training_data:
+  corpora: []
+  datasets: []

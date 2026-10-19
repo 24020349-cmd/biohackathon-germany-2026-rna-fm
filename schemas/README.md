@@ -9,4 +9,5 @@ valid under 1.0 stays valid.
 
 The other schemas are this repository's own:
 
+- `model.schema.json`: `model.yaml` in each model adapter folder.
 - `source.schema.json`: `source.json` in each dataset recipe folder.

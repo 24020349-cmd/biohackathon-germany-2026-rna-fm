@@ -23,7 +23,7 @@
 
 ## Embeddings
 
-<The variants, `default` first. For each: the layer, how token vectors are
-pooled, how sequences longer than the context are handled, and at nucleotide
-level how tokens map back to nucleotides. For a variant other than `default`,
-what it changes and why.>
+<The variants in model.yaml, `default` first. For each: the layer, how token
+vectors are pooled, how sequences longer than the context are handled, and at
+nucleotide level how tokens map back to nucleotides. For a variant other than
+`default`, what it changes and why.>

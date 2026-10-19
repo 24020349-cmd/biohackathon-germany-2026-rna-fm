@@ -11,6 +11,8 @@ it checks what it can without them:
   The README's License section states the dataset's own license.
 - split_hashes.json gives a split_hash for each split in dataset.json.
 - source.json passes schemas/source.schema.json.
+- model.yaml passes schemas/model.schema.json, and the README's Embeddings
+  section describes each of its variants.
 - recipe.py and adapter.py are valid Python. recipe.py defines build(raw_dir),
   and adapter.py holds more than a docstring.
 - adapter.py imports nothing from this repository and reads ADAPTER_INPUT and
@@ -32,6 +34,7 @@ import sys
 import tomllib
 from pathlib import Path
 
+import yaml
 from jsonschema import Draft202012Validator
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -118,7 +121,7 @@ def check_folder(folder, files, errors):
             errors.append((readme, None, f'missing section "## {heading}"'))
         elif not have[heading].strip():
             errors.append((readme, None, f'section "## {heading}" is empty'))
-    for name in sorted(present & {"README.md", "dataset.json", "source.json"}):
+    for name in sorted(present & {"README.md", "dataset.json", "source.json", "model.yaml"}):
         check_placeholders(folder / name, errors)
     return have
 
@@ -237,14 +240,32 @@ def check_metadata(entries, errors):
         errors.append((path, None, f"{field}: {error.message}"))
 
 
+def check_model_card(folder, errors):
+    """Checks model.yaml against its schema. Returns the names of its variants."""
+    path = folder / "model.yaml"
+    if not (ROOT / path).is_file():
+        return set()
+    try:
+        card = yaml.safe_load((ROOT / path).read_text())
+    except yaml.YAMLError as error:
+        mark = getattr(error, "problem_mark", None)
+        reason = getattr(error, "problem", None) or error
+        errors.append((path, mark.line + 1 if mark else None, f"not valid YAML: {reason}"))
+        return set()
+    check_schema(path, card, "model.schema.json", errors)
+    variants = card.get("variants") if isinstance(card, dict) else None
+    return set(variants) if isinstance(variants, dict) else set()
+
+
 def check_model(name, files, errors):
     folder = Path("models") / name
     if not MODEL_NAME.match(name):
         errors.append((folder, None, "the folder name must be lowercase, with underscores"))
     readme = check_folder(folder, files, errors)
-    if readme.get("Embeddings") and "default" not in readme["Embeddings"]:
-        errors.append((folder / "README.md", None,
-                       'section "## Embeddings" must describe the `default` variant'))
+    for variant in sorted({"default"} | check_model_card(folder, errors)):
+        if readme.get("Embeddings") and variant not in readme["Embeddings"]:
+            errors.append((folder / "README.md", None,
+                           f'section "## Embeddings" must describe the `{variant}` variant'))
 
     pyproject = folder / "pyproject.toml"
     if (ROOT / pyproject).is_file():
