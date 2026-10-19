@@ -5,6 +5,11 @@ directly, and reads all data through `load_dataset`. All of them fit and score
 their probes as [PROBE.md](PROBE.md) says, and write their numbers in its
 output format.
 
+In code, `load_embeddings` in [`shared/cache.py`](../shared/cache.py) gives the
+rows of a split and their cached embeddings. `probe`, `difference`,
+`result_rows` and `write_results` in [`shared/probe.py`](../shared/probe.py)
+fit, compare and write.
+
 ## Confounder decodability
 
 **Question.** Can GC content, length or MFE be read out of the embeddings?

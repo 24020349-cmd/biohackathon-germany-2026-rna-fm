@@ -120,3 +120,15 @@ ADAPTER_INPUT=/tmp/input.tsv ADAPTER_OUT=/tmp/out ADAPTER_VARIANT=default \
 ADAPTER_LEVEL=sequence ADAPTER_DEVICE=cpu \
   uv run --project models/<name> python models/<name>/adapter.py
 ```
+
+### Embedding a dataset
+
+The embedding runner embeds every split of a dataset with one adapter, and
+skips the cache entries that are up to date. Run it from the repository root:
+
+```bash
+uv run python -m shared.embed <name> <collection> <dataset>
+```
+
+`--variant`, `--level` and `--device` set the variant, the level and the
+device. Without them, the runner uses `default`, `sequence` and `cpu`.

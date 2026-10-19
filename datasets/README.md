@@ -37,7 +37,7 @@ report attached.
 
 ## Building a dataset
 
-The build step (`shared/build.py`, still to be written) turns a recipe into a
+The build step ([`shared/build.py`](../shared/build.py)) turns a recipe into a
 dataset. Run it from the repository root:
 
 ```bash
@@ -59,12 +59,15 @@ Don't run `recipe.py` itself: the build step loads it by its file path. Then it:
    it writes it.
 5. Adds the `id` and `row_index` columns in front, with gb-data's
    `sequence_ids`.
-6. Writes each split to the data root (see [Where the data goes](#where-the-data-goes)):
-   as gzipped CSV, or as Parquet if a column holds lists, which CSV would read
-   back as strings.
+6. Writes each split to the data root (see [Where the data goes](#where-the-data-goes))
+   as gzipped CSV. A column that holds lists needs Parquet, because CSV would
+   read it back as strings. The build step doesn't write Parquet yet: it stops
+   on such a column.
 7. Computes each split's `split_metadata` (checksums, lengths, labels) and
-   combines it with `collection.json` and every `dataset.json` into the
-   collection's metadata file. Nobody edits that file by hand.
+   writes the collection's metadata file: the fields of `collection.json`, and
+   an entry for each dataset built so far, from its `dataset.json` and
+   `split_metadata`. It stops if the file doesn't pass the schema. Nobody edits
+   that file by hand.
 
 A recipe:
 
@@ -132,3 +135,8 @@ repository, which git ignores, or the folder that the environment variable
 
 `<collection>` is `collection` in `collection.json`. The file names follow
 gb-data's own layout.
+
+A split's `dataset_url` in the metadata is the `file://` URL that the build
+step wrote the split to. `load_dataset` uses only the file name from it: it
+reads the file of that name next to the metadata file, and checks its SHA-256.
+So the data root can move.

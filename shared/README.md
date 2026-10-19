@@ -1,20 +1,26 @@
 # Shared code
 
-Code that more than one part of the repository uses: the structure check that
-CI runs on every pull request (`check_structure.py`), the metadata validator,
-the dataset build step, the embedding runner, the embedding cache and the probe
-runner.
+Code that more than one part of the repository uses:
 
-The build step runs a recipe, as
-[`datasets/README.md`](../datasets/README.md#building-a-dataset) says. The
-embedding runner starts each model adapter in the adapter's own environment,
-through the contract in [`models/README.md`](../models/README.md). Adapters
-import nothing from here, so none of this code has to fit into a model's
-environment. The probe runner follows
-[`diagnostics/PROBE.md`](../diagnostics/PROBE.md).
+| File | What it does |
+|---|---|
+| `check_structure.py` | The structure check that CI runs on every pull request |
+| `build.py` | The build step: `python -m shared.build <dataset>` runs a recipe, as [`datasets/README.md`](../datasets/README.md#building-a-dataset) says |
+| `data.py` | The data root, and `load_dataset` for the datasets that the build step wrote there. Other collections go to `genomic-benchmarks-data` |
+| `split_hash.py` | The `split_hash` of a split |
+| `embed.py` | The embedding runner: `python -m shared.embed <model> <collection> <dataset>` |
+| `cache.py` | The [embedding cache](#embedding-cache): `load_embeddings` gives a diagnostic the rows of a split and their embeddings |
+| `probe.py` | The probe protocol of [`diagnostics/PROBE.md`](../diagnostics/PROBE.md), and `results.tsv` |
+| `smoke_test.py` | The end-to-end smoke test: `planted_gc` and the k-mer control, from the recipe to `results.tsv` |
+
+The embedding runner starts each model adapter in the adapter's own
+environment, through the contract in [`models/README.md`](../models/README.md).
+Adapters import nothing from here, so none of this code has to fit into a
+model's environment. The rest needs the `genomic-benchmarks-data` package.
 
 This is not an installable package. Run code from the repository root, for
-example `uv run python -m diagnostics.<name>`, so that `shared` is importable.
+example `uv run python -m shared.build planted_gc`, so that `shared` is
+importable.
 
 ## Embedding cache
 
@@ -34,14 +40,16 @@ as one folder, for example the ones precomputed for a large model.
 
 `run.json` holds:
 
-- the eight parts of the path
+- the eight parts of the path, under the names above: `model`, `variant`,
+  `level`, `collection`, `dataset`, `major_version`, `split` and `seq_col`
 - `split_hash`: the split's, computed with [`split_hash.py`](split_hash.py)
   from the split that `load_dataset` returns
 - `adapter_hash`: SHA-256 over the adapter's `adapter.py`, `pyproject.toml` and
-  `uv.lock`. The adapter pins its weights in `adapter.py`, so new weights
-  change it too
-- the repository commit, and whether the working tree had uncommitted changes
-- the device, and when the run started and ended
+  `uv.lock`, read one after the other. The adapter pins its weights in
+  `adapter.py`, so new weights change it too
+- `commit`: the repository commit, and `uncommitted_changes`: whether the
+  working tree had uncommitted changes
+- `device`, and `started` and `ended`: when the run started and ended, in UTC
 
 There is no central manifest, because parallel runs would write to it at the
 same time. To list the cache, find its `run.json` files.

@@ -5,7 +5,8 @@ standardises the features with the train split, chooses alpha on the
 validation split (by 5-fold cross-validation on train if there is none), and
 scores the chosen probe once on the test split, with a 95% bootstrap interval.
 difference() bootstraps the difference between two probes scored on the same
-test rows, paired.
+test rows, paired. result_rows() and write_results() write results.tsv, in the
+format of "Output" in PROBE.md.
 
 A target is one of the kinds in METRICS. For a binary label, the positive
 class is the larger of the two labels: 1 of 0 and 1.
@@ -13,6 +14,7 @@ class is the larger of the two labels: 1 of 0 and 1.
 Not yet: multi-label targets and nucleotide-level tasks.
 """
 
+import csv
 import warnings
 
 import numpy as np
@@ -45,6 +47,10 @@ LABEL_KINDS = {
     "Multi-class classification": "multiclass",
     "Regression": "continuous",
 }
+# The columns of results.tsv.
+COLUMNS = ("diagnostic", "collection", "dataset", "split_hash", "model", "variant",
+           "target", "quantity", "metric", "value", "ci_low", "ci_high", "alpha",
+           "n_train", "n_test")
 
 
 def probe(kind, train, val, test):
@@ -106,6 +112,24 @@ def difference(first, second, metric=None):
 
     resampled = [gap(rows) for rows in resamples(first["kind"], target)]
     return (gap(slice(None)), *np.percentile(resampled, [2.5, 97.5]))
+
+
+def result_rows(result, **columns):
+    """The rows of results.tsv for the scores of a probe, one per metric.
+    columns gives the other columns: diagnostic, collection, dataset,
+    split_hash, model, variant, target and quantity."""
+    return [{**columns, "metric": metric, "value": value, "ci_low": low,
+             "ci_high": high, "alpha": result["alpha"], "n_train": result["n_train"],
+             "n_test": result["n_test"]}
+            for metric, (value, low, high) in result["scores"].items()]
+
+
+def write_results(path, rows):
+    """Writes the rows to results.tsv at path. A column a row lacks is empty."""
+    with open(path, "w", newline="") as handle:
+        writer = csv.DictWriter(handle, COLUMNS, delimiter="\t", lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(rows)
 
 
 def codes(classes, labels):
