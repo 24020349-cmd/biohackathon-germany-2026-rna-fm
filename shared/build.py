@@ -7,6 +7,7 @@ Not yet: Parquet. It stops on a column that holds lists.
 """
 
 import argparse
+import hashlib
 import importlib.util
 import json
 import shutil
@@ -15,10 +16,10 @@ import urllib.request
 
 import numpy as np
 import pandas as pd
-from genomic_benchmarks_data._core.identity import write_split
+from genomic_benchmarks_data import write_split
 from jsonschema import Draft202012Validator
 
-from shared.data import ROOT, data_root, sha256
+from shared.data import ROOT, data_root
 from shared.split_hash import split_hash
 
 DATASETS = ROOT / "datasets"
@@ -26,6 +27,15 @@ DATASETS = ROOT / "datasets"
 
 def read_json(path):
     return json.loads(path.read_text())
+
+
+def sha256(path):
+    """The SHA-256 of a file."""
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for block in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
 
 
 def download(sources, raw_dir):

@@ -6,7 +6,7 @@ Code that more than one part of the repository uses:
 |---|---|
 | `check_structure.py` | The structure check that CI runs on every pull request |
 | `build.py` | The build step: `python -m shared.build <dataset>` runs a recipe, as [`datasets/README.md`](../datasets/README.md#building-a-dataset) says |
-| `data.py` | The data root, and `load_dataset` for the datasets that the build step wrote there. Other collections go to `genomic-benchmarks-data` |
+| `data.py` | The data root, and `load_dataset` and `get_dataset_info`, which read every collection through `genomic-benchmarks-data`, the one that the build step wrote to the data root included |
 | `split_hash.py` | The `split_hash` of a split |
 | `embed.py` | The embedding runner: `python -m shared.embed <model> <collection> <dataset>` |
 | `cache.py` | The [embedding cache](#embedding-cache): `load_embeddings` gives a diagnostic the rows of a split and their embeddings |
