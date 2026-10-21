@@ -9,6 +9,7 @@ version = "0"
 # genomic-benchmarks-data needs 3.12.
 requires-python = ">=3.12"
 dependencies = [
+    "genomic-benchmarks-data",
     "jsonschema>=4.18",
     "numpy>=2.5.4",
     "pandas>=3.0.6",
@@ -19,3 +20,8 @@ dependencies = [
 
 [tool.uv]
 package = false
+
+# genomic-benchmarks-data isn't on PyPI yet: the branch that adds local
+# collections, until it is merged. uv.lock holds its commit.
+[tool.uv.sources]
+genomic-benchmarks-data = { git = "https://github.com/genomic-benchmarks/genomic-benchmarks-data", branch = "kat/local-collections", subdirectory = "genomic-benchmarks-data" }
