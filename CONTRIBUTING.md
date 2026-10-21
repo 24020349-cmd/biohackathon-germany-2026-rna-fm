@@ -25,6 +25,27 @@ This is the working repository for the BioHackathon Germany 2026 project
    with the pull request's `split_hashes.json`. A pull request is merged once
    the checks pass and one reviewer approves.
 
+## Setting up
+
+You need git and [uv](https://docs.astral.sh/uv/getting-started/installation/).
+Clone the repository, and run the smoke test from its root to check the setup:
+
+```bash
+git clone https://github.com/genomic-benchmarks/biohackathon-germany-2026-rna-fm.git
+cd biohackathon-germany-2026-rna-fm
+uv run python -m shared.smoke_test
+```
+
+On the first run, uv installs the environment. The test ends with
+`smoke test passed`. Each model adapter has its own environment, which uv
+installs the first time the adapter runs.
+
+- For a dataset, you also need `genomic-benchmarks-qc` and MMseqs2 for the QC
+  report (step 4 of [Adding a dataset](#adding-a-dataset)).
+- On a shared machine, such as the login node of a cluster, set
+  `OMP_NUM_THREADS=1`. Otherwise numpy and scikit-learn start one thread per
+  core, and they run much more slowly.
+
 ## Adding a dataset
 
 1. If the dataset has a task card in [`datasets/_candidates/`](datasets/_candidates/),
