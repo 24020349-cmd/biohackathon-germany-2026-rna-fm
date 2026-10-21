@@ -82,7 +82,17 @@ Run it from the repository root before you open the pull request:
 uv run python -m shared.check_structure
 ```
 
-The checklist in the pull request template covers what the check can't see:
+Every pull request also runs the smoke test,
+[`shared/smoke_test.py`](shared/smoke_test.py). It builds the synthetic
+dataset `planted_gc`, embeds it with the k-mer control and probes its label, so
+it tests the shared code, not your dataset or adapter. If you change `shared/`,
+run it too (about 30 seconds):
+
+```bash
+uv run python -m shared.smoke_test
+```
+
+The checklist in the pull request template covers what the checks can't see:
 that the recipe or adapter runs, the gb-qc report, and the license evidence.
 
 ## Licensing of contributions

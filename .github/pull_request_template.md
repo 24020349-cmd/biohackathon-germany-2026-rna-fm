@@ -4,8 +4,8 @@ Closes #
 
 ## Checklist
 
-Tick what applies and delete the rest. CI checks the folder structure; these
-are the things it can't see.
+Tick what applies and delete the rest. CI checks the folder structure and runs
+the smoke test; these are the things it can't see.
 
 - [ ] `uv run python -m shared.check_structure` passes
 - [ ] No code copied from AGPL-licensed projects (mRNABench, MultiMolecule)
