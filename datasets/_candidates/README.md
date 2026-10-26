@@ -10,4 +10,6 @@ A `TODO` marks something not yet checked against the source. Settle it before
 the card is used to decide anything.
 
 When a candidate is chosen, its card becomes the `README.md` of its recipe
-folder, and the file here is deleted. Parked candidates stay here.
+folder, and the file here is deleted. If the card describes more than one
+dataset, only the part that is built moves, and the rest stays here. Parked
+candidates stay here.

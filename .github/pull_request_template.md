@@ -12,11 +12,12 @@ the smoke test; these are the things it can't see.
 
 Dataset recipe:
 
-- [ ] `uv run python -m shared.build <dataset_name>` builds every split from a fresh download (an empty `raw/<dataset_name>/` folder)
+- [ ] `uv run python -m shared.build <dataset_name>` builds every split from a fresh download (an empty `raw/<dataset_name>/` folder; a file that `note` in `source.json` says to get by hand, got as the note says)
 - [ ] `source.json` lists every file the recipe reads
 - [ ] The gb-qc report (`evaluate-classes` and `evaluate-splits`) is attached as a zip, from the build that wrote `split_hashes.json`
+- [ ] Each check that the gb-qc report flags as Fail is in "Known confounders" in the README
 - [ ] `licence` in `dataset.json` says where the license was read, and `note` gives the evidence
-- [ ] No `TODO` left from the task card
+- [ ] No `TODO` left in the recipe folder: the ones that wait on someone else are comments in the issue
 
 Model adapter:
 

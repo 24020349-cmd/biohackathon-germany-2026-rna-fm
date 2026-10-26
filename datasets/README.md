@@ -77,7 +77,8 @@ A recipe:
   `id` or `row_index`.
 - **Codes the classes** of a classification task as integers, such as 0 and
   1, and `label_categories` in `dataset.json` names each code. This is
-  gb-data's format: its schema allows only numbers as labels.
+  gb-data's format: its schema allows only numbers as labels. For a
+  regression task, `label_categories` is `null`.
 - **Is deterministic**: the same downloads give the same rows in the same
   order. A random split uses a seed fixed in the recipe. `split_hashes.json`
   catches a build that differs.
@@ -138,6 +139,7 @@ repository, which git ignores, or the folder that the environment variable
 | `<collection>/<dataset_name>_<split>.csv.gz` | The built splits (`.parquet` for a split with a list-valued column) |
 | `<collection>/<collection>_metadata.json` | The collection's metadata, from the build step |
 | `cache/` | Embeddings, as [`shared/README.md`](../shared/README.md#embedding-cache) says |
+| `qc/<dataset_name>/` | The gb-qc report, which the pull request carries as a zip |
 
 `<collection>` is `collection` in `collection.json`. The file names follow
 gb-data's own layout.

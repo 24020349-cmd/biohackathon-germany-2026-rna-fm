@@ -5,25 +5,25 @@ This is the working repository for the BioHackathon Germany 2026 project
 
 ## Where contributions go
 
-- **Dataset recipes, model adapters and diagnostics**: pull requests to this repository.
-- **New QC checks**: pull requests to
-  [`genomic-benchmarks-qc`](https://github.com/genomic-benchmarks/genomic-benchmarks-qc),
-  not here. Its
-  [contributing guide](https://github.com/genomic-benchmarks/genomic-benchmarks-qc/blob/main/CONTRIBUTING.md)
-  says how to set up, test and open the pull request.
+| Work package | Contribution | Where | How |
+|---|---|---|---|
+| WP1a | A dataset recipe | This repository | [Adding a dataset](#adding-a-dataset) |
+| WP1b | A QC check | [`genomic-benchmarks-qc`](https://github.com/genomic-benchmarks/genomic-benchmarks-qc), not here | Its [contributing guide](https://github.com/genomic-benchmarks/genomic-benchmarks-qc/blob/main/CONTRIBUTING.md) |
+| WP2 | A model adapter | This repository | [Adding a model adapter](#adding-a-model-adapter) |
+| WP3 | A diagnostic | This repository | The rules in [`diagnostics/README.md`](diagnostics/README.md) |
 
 ## How a contribution goes
 
 1. Pick an [issue](https://github.com/genomic-benchmarks/biohackathon-germany-2026-rna-fm/issues)
    and comment on it, so that nobody else starts the same work. For something
    that has no issue yet, open one first.
-2. Work on a branch, or on a fork if you don't have write access.
+2. Work on a branch, or on a fork if you don't have write access. Don't push
+   to `main`: every change goes in through a pull request.
 3. Open a pull request that names the issue (`Closes #12`), and fill in the
    checklist in its description.
-4. The work package lead reviews it. For a dataset, the reviewer also builds
-   it on their own machine, from a fresh download, and the build must agree
-   with the pull request's `split_hashes.json`. A pull request is merged once
-   the checks pass and one reviewer approves.
+4. The work package lead reviews it, for a dataset as
+   [Reviewing a dataset](#reviewing-a-dataset) says. A pull request is merged
+   once the checks pass and one reviewer approves.
 
 ## Setting up
 
@@ -40,32 +40,189 @@ On the first run, uv installs the environment. The test ends with
 `smoke test passed`. Each model adapter has its own environment, which uv
 installs the first time the adapter runs.
 
-- For a dataset, you also need `genomic-benchmarks-qc` and MMseqs2 for the QC
-  report (step 4 of [Adding a dataset](#adding-a-dataset)).
-- On a shared machine, such as the login node of a cluster, set
-  `OMP_NUM_THREADS=1`. Otherwise numpy and scikit-learn start one thread per
-  core, and they run much more slowly.
+On a shared machine, such as the login node of a cluster, set
+`OMP_NUM_THREADS=1`. Otherwise numpy and scikit-learn start one thread per
+core, and they run much more slowly.
 
 ## Adding a dataset
 
-1. If the dataset has a task card in [`datasets/_candidates/`](datasets/_candidates/),
-   start from it, and settle its `TODO`s.
-2. Copy [`datasets/_template/`](datasets/_template/) to
-   `datasets/<dataset_name>/`, and fill in the four files as
-   [`datasets/README.md`](datasets/README.md) says. The task card becomes the
-   folder's `README.md`. Delete it from `_candidates/`.
-3. Build it from the repository root with
-   `uv run python -m shared.build <dataset_name>`, as
-   [Building a dataset](datasets/README.md#building-a-dataset) says. It writes
-   one file per split under `data/`.
-4. Run [`genomic-benchmarks-qc`](https://github.com/genomic-benchmarks/genomic-benchmarks-qc#quick-start)
-   on the files: `gb-qc evaluate-classes` on all splits (add `--regression`
-   for a continuous label) and `gb-qc evaluate-splits` on train against test.
-   `evaluate-splits` also needs MMseqs2, which gb-qc doesn't install: see its
-   [installation notes](https://github.com/genomic-benchmarks/genomic-benchmarks-qc#installation).
-   Zip the output folder and attach it to the pull request.
-5. Commit the recipe folder only, with the `split_hashes.json` that the build
-   step wrote. The data files stay on your machine: the recipe rebuilds them.
+A dataset is a recipe: a folder `datasets/<dataset_name>/` that turns the
+upstream files into splits. Only the recipe goes into git. Everyone builds the
+data on their own machine, and each build must give the same rows.
+[`datasets/README.md`](datasets/README.md) has the rules, and the steps below
+link to them.
+
+### Before your first dataset: the QC tools
+
+The pull request of a dataset carries a gb-qc report (step 7), so you also
+need `gb-qc` and MMseqs2. Install them, and check them on `planted_gc` before
+you start on your own dataset. Then a problem in step 7 comes from your
+dataset, not from the tools.
+
+1. Install [`genomic-benchmarks-qc`](https://github.com/genomic-benchmarks/genomic-benchmarks-qc)
+   as a uv tool, which gets an environment of its own:
+
+   ```bash
+   uv tool install genomic-benchmarks-qc
+   gb-qc --help
+   ```
+
+   The help lists two commands, `evaluate-classes` and `evaluate-splits`. If
+   the shell doesn't find `gb-qc`, run `uv tool update-shell` and open a new
+   shell.
+
+2. Install MMseqs2, which `gb-qc evaluate-splits` uses to search for test
+   sequences in train. It isn't a Python package, so uv can't install it. Use
+   the precompiled build from MMseqs2, not the conda build: on more than one
+   thread, the conda builds give incorrect alignments
+   ([gb-qc's note](https://genomic-benchmarks.github.io/genomic-benchmarks-qc/guide/leakage/#backwards-alignments-on-conda-installed-mmseqs2)).
+   On Linux, in a folder outside the repository, for example `~/tools`:
+
+   ```bash
+   curl -LO https://mmseqs.com/latest/mmseqs-linux-avx2.tar.gz
+   tar xzf mmseqs-linux-avx2.tar.gz
+   export PATH="$(pwd)/mmseqs/bin:$PATH"
+   mmseqs version
+   ```
+
+   The `export` stays only until the shell closes. To keep it, add it to
+   `~/.bashrc`, with the full path in place of `$(pwd)`. On a Mac, use
+   `mmseqs-osx-universal.tar.gz`. On a Linux CPU without AVX2, use
+   `mmseqs-linux-sse41.tar.gz`. The other builds are in the MMseqs2
+   [installation guide](https://github.com/soedinglab/MMseqs2/wiki#installation).
+
+3. Build `planted_gc`, the synthetic test dataset, and run the two QC commands
+   on it from the repository root:
+
+   ```bash
+   uv run python -m shared.build planted_gc
+   gb-qc evaluate-classes \
+     --input data/*/planted_gc_train.csv.gz \
+     --input data/*/planted_gc_val.csv.gz \
+     --input data/*/planted_gc_test.csv.gz \
+     --out-folder data/qc/planted_gc
+   gb-qc evaluate-splits \
+     --train-input data/*/planted_gc_train.csv.gz \
+     --test-input data/*/planted_gc_test.csv.gz \
+     --out-folder data/qc/planted_gc
+   ```
+
+   `data/*/` is the collection's folder, where the build step writes the splits
+   ([Where the data goes](datasets/README.md#where-the-data-goes)). If you set
+   `HACKATHON_DATA`, use that folder in place of `data/`. Open
+   `data/qc/planted_gc/class/sequence/0_vs_1/gb-qc-report.html`. It must flag
+   `Per sequence GC content` as Fail, with an AU-ROC of about 0.85: this is the
+   shortcut that the dataset plants. The leakage report is in
+   `data/qc/planted_gc/split/`.
+
+### Steps
+
+1. **Start from the task card.** If the dataset has a card in
+   [`datasets/_candidates/`](datasets/_candidates/), start from it, and settle
+   the `TODO`s in the parts that you build. A `TODO` that waits on someone
+   else, such as an answer from the authors about the license, goes into the
+   issue as a comment, not into the recipe.
+
+2. **Make the folder.** Copy [`datasets/_template/`](datasets/_template/) to
+   `datasets/<dataset_name>/`, in lowercase with underscores. Move the task card
+   in as its `README.md`:
+   - Keep the template's sections. Delete what only the card has: the `Status`
+     line and the `Task type` and `Triage notes` sections, which served to
+     choose the dataset. The task type goes into `dataset.json`.
+   - Add the template's `This dataset:` line to the License section, with the
+     dataset's license (see [Licensing of contributions](#licensing-of-contributions)).
+   - Delete the card from `_candidates/`. If the card describes more than one
+     dataset, or you build only a part of it, move only that part, and keep the
+     rest of the card in `_candidates/`.
+
+3. **Fill in `dataset.json`.** The field meanings are the `description`s in
+   [`schemas/metadata.schema.json`](schemas/metadata.schema.json).
+   - `dataset_name`: the folder name.
+   - `task_type`: one of the values that the schema lists.
+   - `label_categories`: for classification, it names each class code (the
+     recipe codes the classes as integers, such as 0 and 1). For regression,
+     it is `null`.
+   - `splits`: the splits that the recipe returns. A validation split is
+     optional: without one, the probe uses cross-validation on train
+     ([`diagnostics/PROBE.md`](diagnostics/PROBE.md)).
+   - `licence`: the upstream license, where you read it, and the evidence in
+     `note`. While the issue waits for an answer about the license,
+     `redistribution` is `unknown`.
+
+4. **Pin the downloads in `source.json`**, with one entry for each file that
+   the recipe reads ([Pinned downloads](datasets/README.md#pinned-downloads)).
+   To get a file's SHA-256, download it into `data/raw/<dataset_name>/` and run
+   `sha256sum <file>` (on a Mac, `shasum -a 256 <file>`). The build step uses a
+   file that is already there, after it checks it. If the build step can't
+   download a file, for example because the server needs a login, say in
+   `note` how to get it by hand.
+
+5. **Write `recipe.py`.** Its `build(raw_dir)` returns one pandas DataFrame
+   per split. The docstring in the template and
+   [Building a dataset](datasets/README.md#building-a-dataset) give the rules:
+   the same downloads give the same rows, the sequences stay as upstream gives
+   them (no U/T conversion, no truncation), and the recipe downloads nothing
+   itself. If it needs a package, add it with `uv add <package>`.
+
+6. **Build it, and run the structure check**, from the repository root:
+
+   ```bash
+   uv run python -m shared.build <dataset_name>
+   uv run python -m shared.check_structure
+   ```
+
+   The build step writes one file per split under `data/`, and on the first
+   build it writes `split_hashes.json`. If the rows aren't right, fix the
+   recipe, delete `split_hashes.json` and build again
+   ([Pinned splits](datasets/README.md#pinned-splits)). When the build step or
+   the check stops, its message says why.
+
+7. **Run gb-qc** on the splits:
+
+   ```bash
+   gb-qc evaluate-classes \
+     --input data/*/<dataset_name>_train.csv.gz \
+     --input data/*/<dataset_name>_test.csv.gz \
+     --out-folder data/qc/<dataset_name>
+   gb-qc evaluate-splits \
+     --train-input data/*/<dataset_name>_train.csv.gz \
+     --test-input data/*/<dataset_name>_test.csv.gz \
+     --out-folder data/qc/<dataset_name>
+   ```
+
+   - `evaluate-classes` takes every split: add an `--input` for each other
+     split, such as `val`.
+   - For a continuous label, add `--regression` to `evaluate-classes`.
+   - If `dataset.json` gives the columns names other than `sequence` and
+     `label`, add `--sequence-column` to both commands and `--label-column` to
+     `evaluate-classes`.
+
+   Open each `gb-qc-report.html` under `data/qc/<dataset_name>/`. Add each
+   check that the report flags as Fail to "Known confounders" in the README,
+   with what it means for the dataset. Then zip `data/qc/<dataset_name>/`.
+
+8. **Commit, and open the pull request.** Commit:
+   - the recipe folder, with the `split_hashes.json` that the build step wrote;
+   - the card that you deleted or shortened in `_candidates/`;
+   - `pyproject.toml` and `uv.lock`, if you added a package.
+
+   Don't commit data files: they stay on your machine, and the recipe rebuilds
+   them. Attach the zip of the gb-qc report to the pull request.
+
+### Reviewing a dataset
+
+For the reviewer. Every machine must build the same rows, so the reviewer
+builds the dataset again:
+
+1. Check out the pull request's branch. Delete `data/raw/<dataset_name>/`, and
+   build the dataset from a fresh download. For a file that `note` in
+   `source.json` says to get by hand, follow the note. The build must pass:
+   then its rows agree with the pull request's `split_hashes.json`.
+2. Read the gb-qc report. A Fail doesn't block the merge: a dataset is accepted
+   once it passes the checks and has its report. Check that each Fail is in
+   "Known confounders".
+3. Check the license: the evidence in `note` in `dataset.json`, and that the
+   `This dataset:` line follows from it.
 
 ## Adding a model adapter
 
