@@ -1,11 +1,12 @@
 """The end-to-end smoke test: the planted_gc dataset and the k-mer control,
-through the build step, load_dataset, the embedding runner and a label probe,
-to results.tsv. It uses a temporary data root, so it leaves data/ alone. Run it
-from the repository root:
+through the build step, the embedding runner, the residual diagnostic's label
+probe and the report, each as the command a participant runs. It uses a
+temporary data root, so it leaves data/ alone. Run it from the repository root:
 
     uv run python -m shared.smoke_test
 """
 
+import csv
 import json
 import os
 import subprocess
@@ -13,10 +14,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from shared.cache import load_embeddings
-from shared.data import ROOT, get_dataset_info
-from shared.probe import LABEL_KINDS, probe, result_rows, write_results
-from shared.split_hash import split_hash
+from shared.data import ROOT
 
 DATASET = "planted_gc"
 MODEL = "kmer"
@@ -30,26 +28,17 @@ def main():
     with tempfile.TemporaryDirectory() as root:
         os.environ["HACKATHON_DATA"] = root
         for stage in (["shared.build", DATASET],
-                      ["shared.embed", MODEL, collection, DATASET]):
+                      ["shared.embed", MODEL, collection, DATASET],
+                      ["diagnostics.residual", MODEL, collection, DATASET],
+                      ["shared.report"]):
             subprocess.run([sys.executable, "-m", *stage], cwd=ROOT, check=True)
 
-        info = get_dataset_info(collection, DATASET)
-        tables, splits = {}, {}
-        for split in ("train", "val", "test"):
-            tables[split], embeddings = load_embeddings(MODEL, "default", collection,
-                                                        DATASET, split)
-            splits[split] = (embeddings, tables[split][info["label_col"]].to_numpy())
-        result = probe(LABEL_KINDS[info["task_type"]], splits["train"], splits["val"],
-                       splits["test"])
+        report = Path(root) / "report" / "results.tsv"
+        print(report.read_text(), end="")
+        with open(report, newline="") as handle:
+            rows = list(csv.DictReader(handle, delimiter="\t"))
 
-        results = Path(root) / "results.tsv"
-        write_results(results, result_rows(
-            result, diagnostic="residual", collection=collection, dataset=DATASET,
-            split_hash=split_hash(tables["test"], info["seq_col"]), model=MODEL,
-            variant="default", target="label", quantity="score"))
-        print(results.read_text(), end="")
-
-    auroc = result["scores"]["auroc"][0]
+    auroc = float(next(row["value"] for row in rows if row["metric"] == "auroc"))
     if abs(auroc - EXPECTED_AUROC) > TOLERANCE:
         sys.exit(f"smoke test failed: the AUROC is {auroc:.3f}, not {EXPECTED_AUROC}")
     print(f"smoke test passed: AUROC {auroc:.3f}")

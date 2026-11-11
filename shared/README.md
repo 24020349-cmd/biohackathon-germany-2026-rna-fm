@@ -11,7 +11,8 @@ Code that more than one part of the repository uses:
 | `embed.py` | The embedding runner: `python -m shared.embed <model> <collection> <dataset>` |
 | `cache.py` | The [embedding cache](#embedding-cache): `load_embeddings` gives a diagnostic the rows of a split and their embeddings |
 | `probe.py` | The probe protocol of [`diagnostics/PROBE.md`](../diagnostics/PROBE.md), and `results.tsv` |
-| `smoke_test.py` | The end-to-end smoke test: `planted_gc` and the k-mer control, from the recipe to `results.tsv` |
+| `report.py` | The report: `python -m shared.report` joins the diagnostics' `results.tsv` files into one |
+| `smoke_test.py` | The end-to-end smoke test: `planted_gc` and the k-mer control, from the recipe to the report, each stage as its command |
 
 The embedding runner starts each model adapter in the adapter's own
 environment, through the contract in [`models/README.md`](../models/README.md).

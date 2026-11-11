@@ -18,6 +18,10 @@ from almost any input, and then says little about the model.
   dataset with several sequence columns, the embeddings of the columns are put
   side by side, in `seq_col` order. Each feature is standardised with the mean
   and standard deviation of the train split.
+- **Rows**: every row of the split that has a label. A row without a label is
+  not a valid row: the probe leaves it out, in every split, and the diagnostic
+  says how many rows it left out. `n_train` and `n_test` in the output count
+  the rows used.
 - **Classification**: logistic regression with an L2 penalty (scikit-learn
   `LogisticRegression`, `C = 1 / alpha`), multinomial for more than two
   classes. Multi-label: one binary probe per label.

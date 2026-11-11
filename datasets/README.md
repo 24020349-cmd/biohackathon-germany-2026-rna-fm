@@ -139,6 +139,8 @@ repository, which git ignores, or the folder that the environment variable
 | `<collection>/<dataset_name>_<split>.csv.gz` | The built splits (`.parquet` for a split with a list-valued column) |
 | `<collection>/<collection>_metadata.json` | The collection's metadata, from the build step |
 | `cache/` | Embeddings, as [`shared/README.md`](../shared/README.md#embedding-cache) says |
+| `results/<diagnostic>/<model>/<variant>/<collection>/<dataset>/` | A diagnostic's `results.tsv` and `run.json`, as [`diagnostics/README.md`](../diagnostics/README.md) says |
+| `report/results.tsv` | All of the diagnostics' `results.tsv` files in one, from `python -m shared.report` |
 | `qc/<dataset_name>/` | The gb-qc report, which the pull request carries as a zip |
 
 `<collection>` is `collection` in `collection.json`. The file names follow
@@ -148,3 +150,26 @@ A split's `dataset_url` in the metadata is the `file://` URL that the build
 step wrote the split to. `load_dataset` uses only the file name from it: it
 reads the file of that name next to the metadata file, and checks its SHA-256.
 So the data root can move.
+
+### A shared data root
+
+On a machine that several people use, such as a cluster, the data root can be
+one folder for everyone: each person sets `HACKATHON_DATA` to it. Then:
+
+- **Datasets have one writer.** A maintainer builds a dataset into the shared
+  data root once its pull request is merged. For everyone else, `raw/` and
+  `<collection>/` are read-only. The build gives the same rows on every
+  machine, and `split_hashes.json` checks them, so the shared build is the
+  reviewed one. While you work on a recipe, build it into a data root of your
+  own.
+- **Embeddings and results have many writers.** Anyone in the group adds
+  entries to `cache/` and `results/`. Each entry is a folder of its own that
+  becomes complete in one rename, and no file lists the entries, so parallel
+  runs don't get in each other's way. A diagnostic checks an entry's
+  `split_hash` and `adapter_hash` when it reads it, and refuses a stale one.
+- **Permissions**: the folders belong to one Unix group and have the setgid
+  bit, and everyone writes with `umask 002`. Otherwise nobody can replace an
+  entry that someone else wrote.
+
+The build step locks the collection's folder while it writes, so two builds
+at the same time don't lose each other's entry in the metadata file.

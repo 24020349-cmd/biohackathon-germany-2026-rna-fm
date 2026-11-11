@@ -13,6 +13,12 @@ import json
 import shutil
 import sys
 import urllib.request
+from contextlib import contextmanager
+
+try:
+    import fcntl
+except ImportError:  # Windows: no lock, so build one dataset at a time there
+    fcntl = None
 
 import numpy as np
 import pandas as pd
@@ -142,6 +148,16 @@ def describe(table, entry, path):
     }
 
 
+@contextmanager
+def locked(folder):
+    """Holds a lock on the collection's folder, so that two builds don't write
+    the same metadata file at the same time: one would lose the other's entry."""
+    with open(folder / ".build.lock", "a") as handle:
+        if fcntl:
+            fcntl.flock(handle, fcntl.LOCK_EX)
+        yield
+
+
 def write_metadata(collection, entry, split_metadata, folder):
     """Puts the dataset's entry into the collection's metadata file, with the
     entries of the datasets built before, after a check against the schema."""
@@ -180,16 +196,17 @@ def main():
     folder = data_root() / collection["collection"]
     folder.mkdir(parents=True, exist_ok=True)
     split_metadata = {}
-    for split in entry["splits"]:
-        path = folder / f"{name}_{split}.csv.gz"
-        partial = path.with_name(path.name + ".part")
-        # name: the file name that the gzip header records, not the partial's.
-        table = write_split(tables[split], partial, collection["collection"], name,
-                            split, entry["major_version"], name=path.name)
-        partial.replace(path)
-        split_metadata[split] = describe(table, entry, path)
-        print(f"wrote {path}")
-    write_metadata(collection, entry, split_metadata, folder)
+    with locked(folder):
+        for split in entry["splits"]:
+            path = folder / f"{name}_{split}.csv.gz"
+            partial = path.with_name(path.name + ".part")
+            # name: the file name that the gzip header records, not the partial's.
+            table = write_split(tables[split], partial, collection["collection"], name,
+                                split, entry["major_version"], name=path.name)
+            partial.replace(path)
+            split_metadata[split] = describe(table, entry, path)
+            print(f"wrote {path}")
+        write_metadata(collection, entry, split_metadata, folder)
 
 
 if __name__ == "__main__":

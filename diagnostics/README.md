@@ -10,6 +10,21 @@ rows of a split and their cached embeddings. `probe`, `difference`,
 `result_rows` and `write_results` in [`shared/probe.py`](../shared/probe.py)
 fit, compare and write.
 
+Each diagnostic is a command, run from the repository root once
+`shared.embed` has embedded the dataset. It takes the model, the collection
+and the dataset (both datasets, for one that compares two):
+
+```bash
+uv run python -m diagnostics.<diagnostic> <model> <collection> <dataset> [--variant <variant>]
+```
+
+It writes `results.tsv` and `run.json` (the commit, whether the code had
+uncommitted changes, and when it ran) to
+`results/<diagnostic>/<model>/<variant>/<collection>/<dataset>/` under the data
+root, and replaces what an earlier run wrote there. `python -m shared.report`
+joins all of them into `report/results.tsv`. So far, only `residual` exists,
+and it writes only the embedding's score.
+
 ## Confounder decodability
 
 **Question.** Can GC content, length or MFE be read out of the embeddings?
