@@ -16,8 +16,9 @@ gave:
 - **Residual signal**: the QC features score an AUROC of 0.84, mostly from GC
   content. The k-mer control scores 0.93, because its 4-mers see part of the
   motif.
-- **Debiasing gap**: on a GC-matched subsample, the QC features fall to 0.62
-  and the k-mer control to 0.88. The QC features have the larger gap.
+- **Debiasing gap**: on [`planted_gc_matched`](../planted_gc_matched/), its
+  GC-matched counterpart, the QC features fall to 0.63 and the k-mer control
+  to 0.87. The QC features have the larger gap.
 
 It is also the test data for the end-to-end smoke test: it is small, and the
 recipe downloads nothing.
@@ -60,7 +61,7 @@ metric for a binary label.
 ## Known confounders
 
 - **GC content, planted**: drawn uniformly from 0.45 to 0.65 for positives, and
-  from 0.35 to 0.55 for negatives. On its own it gives an AUROC of about 0.85.
+  from 0.35 to 0.55 for negatives. On its own it gives an AUROC of 0.83.
 - **The motif's own nucleotides**: the motif fixes six nucleotides of a
   positive, and so changes its dinucleotide frequencies a little. On
   GC-matched rows, they still give an AUROC of about 0.6.

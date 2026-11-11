@@ -1,0 +1,23 @@
+{
+  "dataset_name": "planted_gc_matched",
+  "major_version": "v1",
+  "task_description": "Whether a synthetic RNA sequence contains the motif UGCAUG, on the rows of planted_gc subsampled to the same GC content for both labels",
+  "species": "synthetic",
+  "molecular_level": "RNA",
+  "task_type": "Binary classification",
+  "task_category": "Synthetic control",
+  "seq_col": ["sequence"],
+  "label_col": "label",
+  "label_categories": {
+    "0": "no UGCAUG",
+    "1": "contains UGCAUG"
+  },
+  "splits": ["train", "val", "test"],
+  "core_set": false,
+  "licence": {
+    "name": "CC BY 4.0",
+    "url": "https://creativecommons.org/licenses/by/4.0/",
+    "redistribution": "permitted",
+    "note": "Synthetic: the recipe generates every sequence and downloads nothing, so no upstream licence applies. The data takes the project's data licence."
+  }
+}
