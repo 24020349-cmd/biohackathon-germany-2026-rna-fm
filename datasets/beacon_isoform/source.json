@@ -1,0 +1,20 @@
+[
+    {
+        "file": "Isoform_train.csv.gz",
+        "url": "https://huggingface.co/datasets/genomic-benchmarks/BEACON/resolve/adb095d6b0c629167c15866582bc2c72e28dfb90/v1/Isoform/Isoform_train.csv.gz",
+        "sha256": "2523aac887d9d6c8098311c04570f15121043ce95abdd5e84029653d2674c6a9",
+        "accessed": "2026-12-03"
+    },
+    {
+        "file": "Isoform_val.csv.gz",
+        "url": "https://huggingface.co/datasets/genomic-benchmarks/BEACON/resolve/adb095d6b0c629167c15866582bc2c72e28dfb90/v1/Isoform/Isoform_val.csv.gz",
+        "sha256": "7ce4308cf373daa049ef682967e644f6ad4d86cfbad5c59d9302095341453c98",
+        "accessed": "2026-12-03"
+    },
+    {
+        "file": "Isoform_test.csv.gz",
+        "url": "https://huggingface.co/datasets/genomic-benchmarks/BEACON/resolve/adb095d6b0c629167c15866582bc2c72e28dfb90/v1/Isoform/Isoform_test.csv.gz",
+        "sha256": "68e972e601fe1d347aaeb955a9f3d05ab010bfb9f8fdc8606f036afa845ebc45",
+        "accessed": "2026-12-03"
+    }
+]

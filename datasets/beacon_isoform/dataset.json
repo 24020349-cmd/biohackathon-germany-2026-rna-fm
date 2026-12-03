@@ -1,0 +1,32 @@
+{
+    "dataset_name": "beacon_isoform",
+    "task_description": "Prediction of usage ratio of the proximal polyadenylation site (PAS) in the 3' UTR for each variant.",
+    "dataset_doi": "https://doi.org/10.1016/j.cell.2019.04.046",
+    "species": "Homo sapiens",
+    "task_type": "Regression",
+    "seq_col": [
+        "seq"
+    ],
+    "label_col": "proximal_isoform_proportion",
+    "label_categories": null,
+    "splits": [
+        "train",
+        "val",
+        "test"
+    ],
+    "major_version": "v1",
+    "task_category": "RNA Processing Prediction",
+    "molecular_level": "RNA",
+    "positive_label": null,
+    "scoring_splits": [
+        "test"
+    ],
+    "scoring_metric": "Spearman correlation",
+    "core_set": false,
+    "licence": {
+        "name": "Apache-2.0",
+        "url": "https://github.com/terry-r123/RNABenchmark/blob/main/LICENSE",
+        "redistribution": "permitted",
+        "note": "The paper states that the datasets and the source code of the benchmark are available at github.com/terry-r123/RNABenchmark, and that repository is Apache-2.0, so the release the authors point at is the licensed one. Recorded with the qualification that the files themselves are served from the Google Drive folder the repository links (19ddrwI8ycvIxkgSV3gDo_VunLofYd4-6), which carries no terms of its own; neither the paper nor its NeurIPS datasheet states a licence for the data separately. Apache-2.0 permits redistribution provided the licence and the attribution notices are kept."
+    }
+}
