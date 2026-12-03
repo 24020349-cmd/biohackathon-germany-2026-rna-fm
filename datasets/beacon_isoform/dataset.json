@@ -1,0 +1,26 @@
+{
+    "dataset_name": "Isoform",
+    "task_description": "Prediction of usage ratio of the proximal polyadenylation site (PAS) in the 3' UTR for each variant.",
+    "dataset_doi": "https://doi.org/10.1016/j.cell.2019.04.046",
+    "species": "Homo sapiens",
+    "task_type": "Regression",
+    "seq_col": [
+        "seq"
+    ],
+    "label_col": "proximal_isoform_proportion",
+    "label_categories": null,
+    "splits": [
+        "train",
+        "val",
+        "test"
+    ],
+    "major_version": "v1",
+    "task_category": "RNA Processing Prediction",
+    "molecular_level": "RNA",
+    "positive_label": null,
+    "scoring_splits": [
+        "test"
+    ],
+    "scoring_metric": "Spearman correlation",
+    "core_set": false
+}

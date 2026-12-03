@@ -1,0 +1,3 @@
+[submodule "genomic-benchmarks-data"]
+	path = genomic-benchmarks-data
+	url = https://github.com/genomic-benchmarks/genomic-benchmarks-data
