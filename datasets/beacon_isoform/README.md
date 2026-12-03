@@ -91,5 +91,5 @@ Bogard et al. (10.1016/j.cell.2019.04.046) does name several factors that bias t
 
 ## License
 
-Apache-2.0 according to https://github.com/terry-r123/RNABenchmark/LICENCE
+This dataset: Apache-2.0 according to [RNABenchmark/LICENCE](https://github.com/terry-r123/RNABenchmark/LICENCE)
 However primary data is stored without explicit license information within a [google drive](https://drive.google.com/drive/folders/19ddrwI8ycvIxkgSV3gDo_VunLofYd4-6?usp=sharing)
