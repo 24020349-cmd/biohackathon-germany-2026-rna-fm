@@ -26,6 +26,7 @@ uv run python -m datasets.beacon_isoform.recipe
 
 from pathlib import Path, PurePath
 from urllib.parse import urlparse
+from datetime import date
 import json
 import genomic_benchmarks_data as gbd
 
@@ -42,14 +43,22 @@ def build(raw_dir):
 
 def main():
   dir = Path(__file__).parent
-  datasets = gbd.load_metadata()[COLLECTION]["datasets"]
+  collection = gbd.load_metadata()[COLLECTION]
+  datasets = collection["datasets"]
   entry = next(d for d in datasets if d["dataset_name"] == DATASET)
+  entry["dataset_name"] = dir.name
+  entry.update(
+    {
+      "licence": collection["licence"]
+    }
+  )
   meta = entry.pop("split_metadata")
   sources = [
     {
       "file": PurePath(urlparse(split["dataset_url"]).path).name,
       "url": split["dataset_url"],
-      "sha256": split["sha256"]
+      "sha256": split["sha256"],
+      "accessed": date.today().isoformat()
     }
     for split in meta.values()
   ]
