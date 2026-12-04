@@ -12,7 +12,7 @@ variants:
       Context 512 nt. The Hugging Face tokenizer does not add special tokens, so the adapter writes
       "[CLS]" + sequence + "[SEP]" as text, as in pretraining (514 tokens).
       Sequence level: the [CLS] vector of last_hidden_state, which the authors use for sequence classification
-      (paper Methods 4.6); pooler_output is not used. Input sequences longer than 512 nt will be truncated.
+      (paper Methods 4.6); pooler_output is not used. Only sequences up to 512 nt.
       Nucleotide level: One embedding per nucleotide for sequences up to 512 nt.
   mean:
     description: >-

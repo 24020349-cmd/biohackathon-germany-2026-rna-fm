@@ -15,10 +15,9 @@ which allows for commercial use.
 ## Input requirements
 
 - Alphabet: A, C, G, U and N
-- Maximum length: 512 nt. At `sequence` level, the adapter truncates sequences exceeding the maximum length.
-  At `nucleotide` level, the program will terminate if sequences are longer than 512 nt.
+- Maximum length: 512 nt. The program will terminate if sequences are longer than 512 nt.
 - Tokenization: Single nucleotides (special tokens, e.g. `[CLS]` and `[SEP]`, will be automatically added by the adapter).
-- Per-nucleotide output: Yes, for sequences of length <= 512.
+- Per-nucleotide output: Yes.
 
 ## Environment
 
@@ -27,4 +26,8 @@ It takes around 700 MB of GPU memory.
 
 ## Embeddings
 
-Either the CLS embedding per sequence at `sequence` level or one embedding per nucleotide at `nucleotide` level.
+- **`default`**: Available for `sequence` and `nucleotide` levels.
+  Returns the CLS embedding per sequence at `sequence` level.
+  Returns the per nucleotide embeddings at `nucleotide` level.
+- **`mean`**: Available for `sequence` level only, where it returns the mean of the nucleotide
+  tokens (without `[CLS]`, `[SEP]` and `[PAD]`).

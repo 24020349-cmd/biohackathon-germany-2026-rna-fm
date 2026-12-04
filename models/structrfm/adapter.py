@@ -76,12 +76,12 @@ def compute_embeddings(sequences: list[str]) -> np.ndarray:
 
 def main() -> None:
     if os.environ["ADAPTER_LEVEL"] not in ["sequence", "nucleotide"]:
-        sys.exit(f"level {os.environ['ADAPTER_LEVEL']} is not supported: only sequence and nucleotide")
+        sys.exit(f"Level {os.environ['ADAPTER_LEVEL']} is not supported: Only sequence and nucleotide")
 
     if os.environ["ADAPTER_LEVEL"] == "sequence" and os.environ["ADAPTER_VARIANT"] not in ["default", "mean"]:
-        sys.exit(f"unknown variant {os.environ['ADAPTER_VARIANT']} for sequence level: only default and mean")
+        sys.exit(f"Unknown variant {os.environ['ADAPTER_VARIANT']} for sequence level: Only default and mean")
     elif os.environ["ADAPTER_LEVEL"] == "nucleotide" and os.environ["ADAPTER_VARIANT"] != "default":
-        sys.exit(f"unknown variant {os.environ['ADAPTER_VARIANT']} for nucleotide level: only default")
+        sys.exit(f"Unknown variant {os.environ['ADAPTER_VARIANT']} for nucleotide level: Only default")
 
     # Read the input file
     df = pd.read_csv(os.environ["ADAPTER_INPUT"], sep="\t", header=0, dtype={"id": "string", "sequence": "string"})
@@ -98,12 +98,12 @@ def main() -> None:
     # Check if the correct alphabet was used for the sequences
     # Note: The tokenizer maps unknown letters to the [UNK] token, but we enforce using only valid letters here
     if not (set(''.join(sequences)) <= {"A", "C", "G", "U", "N"}):
-        sys.exit(f"unknown nucleotide letters {set(''.join(sequences))} in the sequences: only A, C, G, U and N")
+        sys.exit(f"Unknown nucleotide letters {set(''.join(sequences))} in the sequences: Only A, C, G, U and N")
 
     sequence_lengths = df["sequence"].str.len().to_numpy()
 
-    if os.environ["ADAPTER_LEVEL"] == "nucleotide" and sequence_lengths.max() > 512:
-        sys.exit("provide sequences of length <= 512 nt for nucleotide level.")
+    if sequence_lengths.max() > 512:
+        sys.exit("Please provide sequences of length <= 512 nt.")
 
     # Compute the embeddings with structRFM
     embedding = compute_embeddings(sequences)
