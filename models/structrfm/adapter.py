@@ -30,7 +30,7 @@ def compute_embeddings(sequences: list[str]) -> np.ndarray:
     model.eval()
     model.to(os.environ["ADAPTER_DEVICE"])
 
-    sequences = list(map(lambda sequence: f'[CLS]{sequence}[SEP]', sequences))
+    sequences = [f'[CLS]{sequence}[SEP]' for sequence in sequences]
 
     inputs = tokenizer(sequences, add_special_tokens=True, max_length=514,
                        padding="max_length", truncation=True, return_tensors="pt")

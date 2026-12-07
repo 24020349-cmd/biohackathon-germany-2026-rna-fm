@@ -4,7 +4,7 @@
 
 - Paper: https://doi.org/10.1038/s41586-026-11210-2
 - Code: https://github.com/heqin-zhu/structRFM
-- Weights: https://huggingface.co/Taykhoom/structRFM/blob/main/model.safetensors
+- Weights: https://huggingface.co/heqin-zhu/structRFM/tree/main
 (commit hash: 5fca714bd82815c65a83d12d008a7b217ae57224)
 
 ## Weight license
