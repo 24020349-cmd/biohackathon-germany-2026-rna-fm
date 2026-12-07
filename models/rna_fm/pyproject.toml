@@ -1,0 +1,23 @@
+# This model's own environment. Nothing else in the repository uses it.
+[project]
+name = "rna-fm-adapter"
+version = "0"
+requires-python = ">=3.12"
+dependencies = [
+    "huggingface_hub",
+    "numpy",
+    "pandas",
+    "rna-fm==0.2.2",
+    "torch",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
