@@ -32,11 +32,11 @@ batch size) peaks at about 2.2 GB of RAM and takes about 10 s, including loading
 the model (measured with `/usr/bin/time -v` on a 28-core VM). 
 GPU memory was not measured.
 
-`RNA_FM_BATCH_SIZE` (default 8) sets how many sequences run at once. Raise it
-on a GPU for speed; it does not change the embeddings.
+`RNA_FM_BATCH_SIZE` (default 8) sets how many sequences run at once. Raise
+on a GPU for speed.
 
-torch comes from the CPU-only PyTorch index, because the development VM has no
-GPU. For GPU runs, switch the index to cu126 as in `models/structrfm`.
+torch comes from the CPU-only PyTorch index - the development VM has no
+GPU. For GPU runs - switch the index to cu126.
 
 ## Embeddings
 
