@@ -1,5 +1,9 @@
 # WP3 demonstration guide
 
+For a complete step-by-step terminal walkthrough, including setup, input
+inspection, every command's outputs and troubleshooting, use
+[USER_GUIDE.md](USER_GUIDE.md). This page is the shorter command catalogue.
+
 These commands explore frozen embeddings. They do not download weights or run
 foundation models. Start with one model/layer; repeat with k-mer and available
 untrained counterparts. A demo is not evidence that one model wins generally.
@@ -242,10 +246,10 @@ not carry all provenance. No large data, embeddings or generated results belong
 in Git. Numerical files are reusable without an interactive dashboard.
 
 Implemented methods are not a completed model survey. Full all-model runs,
-uncapped all-family ArchiveII experiments, a general native nucleotide cache
-API, MFE, and an interactive dashboard remain separate work. PDB/ArchiveII
-structure commands intentionally accept teaching files only. They do not
-silently extend the native cache contract.
+uncapped all-family ArchiveII experiments, MFE and an interactive dashboard
+remain separate work. The native nucleotide reader and explicit labelled
+example are implemented below. The PDB/ArchiveII teaching commands remain a
+separate route; they do not silently relabel teaching files as native caches.
 
 ## Extended commands: split differences and controls
 

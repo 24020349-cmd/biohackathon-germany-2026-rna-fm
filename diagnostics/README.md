@@ -1,5 +1,10 @@
 # Diagnostics
 
+For step-by-step terminal usage, input requirements, output tables and
+troubleshooting, start with the [WP3 user manual](USER_GUIDE.md).
+[DEMO.md](DEMO.md) is the shorter command catalogue and
+[PROBE.md](PROBE.md) specifies the numerical protocol.
+
 What did the model learn? Native diagnostics read cached embeddings, never a model
 directly, and read data through `load_dataset`. The explicit teaching-data
 reader in DEMO.md preserves its source records separately. All of them fit and score
