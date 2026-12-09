@@ -11,6 +11,7 @@ Code that more than one part of the repository uses:
 | `embed.py` | The embedding runner: `python -m shared.embed <model> <collection> <dataset>` |
 | `cache.py` | The [embedding cache](#embedding-cache): `load_embeddings` gives a diagnostic the rows of a split and their embeddings |
 | `probe.py` | The probe protocol of [`diagnostics/PROBE.md`](../diagnostics/PROBE.md), and `results.tsv` |
+| `qc_features.py` | The QC-feature baseline of [`diagnostics/README.md`](../diagnostics/README.md#residual-signal): length, nucleotide and dinucleotide frequencies, as gb-qc compares them |
 | `report.py` | The report: `python -m shared.report` joins the diagnostics' `results.tsv` files into one |
 | `smoke_test.py` | The end-to-end smoke test: `planted_gc` and the k-mer control, from the recipe to the report, each stage as its command |
 

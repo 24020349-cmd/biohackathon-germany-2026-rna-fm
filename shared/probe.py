@@ -5,8 +5,8 @@ standardises the features with the train split, chooses alpha on the
 validation split (by 5-fold cross-validation on train if there is none), and
 scores the chosen probe once on the test split, with a 95% bootstrap interval.
 difference() bootstraps the difference between two probes scored on the same
-test rows, paired. result_rows() and write_results() write results.tsv, in the
-format of "Output" in PROBE.md.
+test rows, paired. result_rows(), difference_rows() and write_results() write
+results.tsv, in the format of "Output" in PROBE.md.
 
 A target is one of the kinds in METRICS. For a binary label, the positive
 class is the larger of the two labels: 1 of 0 and 1.
@@ -122,6 +122,17 @@ def result_rows(result, **columns):
              "ci_high": high, "alpha": result["alpha"], "n_train": result["n_train"],
              "n_test": result["n_test"]}
             for metric, (value, low, high) in result["scores"].items()]
+
+
+def difference_rows(first, second, **columns):
+    """The rows of results.tsv for the first probe's scores minus the
+    second's, one per metric, bootstrapped paired as difference() does.
+    alpha is empty, as PROBE.md says for a difference. columns gives the other
+    columns, as for result_rows()."""
+    return [{**columns, "metric": metric,
+             **dict(zip(("value", "ci_low", "ci_high"), difference(first, second, metric))),
+             "alpha": "", "n_train": first["n_train"], "n_test": first["n_test"]}
+            for metric in METRICS[first["kind"]]]
 
 
 def write_results(path, rows):

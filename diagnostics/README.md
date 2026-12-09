@@ -22,8 +22,7 @@ It writes `results.tsv` and `run.json` (the commit, whether the code had
 uncommitted changes, and when it ran) to
 `results/<diagnostic>/<model>/<variant>/<collection>/<dataset>/` under the data
 root, and replaces what an earlier run wrote there. `python -m shared.report`
-joins all of them into `report/results.tsv`. So far, only `residual` exists,
-and it writes only the embedding's score.
+joins all of them into `report/results.tsv`. So far, only `residual` exists.
 
 ## Confounder decodability
 
@@ -48,11 +47,18 @@ and it writes only the embedding's score.
   length, nucleotide frequencies and dinucleotide frequencies (GC content is
   their sum), plus MFE once gb-qc computes it. They go through the probe
   protocol as one more model, `qc_features`.
+  [`shared/qc_features.py`](../shared/qc_features.py) computes them: log10 of
+  the length, and the frequencies over the bases of the train split.
 - **Probes**: label probes on the embedding, on the QC features, and on both
   side by side.
 - **Writes**: `score` for the embedding and for `qc_features`, `score_joint`
   for both side by side, `gain` (the embedding's score minus the baseline's)
-  and `gain_joint` (the joint score minus the baseline's). Primary: `gain`.
+  and `gain_joint` (the joint score minus the baseline's), each for every
+  metric of the label. Primary: `gain`. The differences are bootstrapped
+  paired. The baseline's `score` goes to its own folder,
+  `results/residual/qc_features/default/<collection>/<dataset>/`, so that the
+  report holds it once however many models ran. `qc_features` as the model
+  runs the baseline alone.
 - **Reading it**: a `gain` at or below zero means the label probe finds
   nothing the QC features don't already give. A `gain_joint` above zero means
   the embedding adds something, even where it doesn't beat the baseline on its
