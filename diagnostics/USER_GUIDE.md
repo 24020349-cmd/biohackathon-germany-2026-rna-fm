@@ -515,13 +515,13 @@ uv run python -m diagnostics.residual "${mrl_args[@]}" \
 The command fits three predictors on the same eligible rows:
 
 1. `embedding`: the chosen frozen model vectors.
-2. `qc_features`: length plus four single-base and sixteen dinucleotide
-   frequencies, per sequence column.
+2. `qc_features`: log10 length plus the frequency of each base and each
+   dinucleotide of the train split, per sequence column (`shared/qc_features.py`).
 3. `joint`: embedding and QC features concatenated together.
 
-The baseline uses raw length; property decodability uses log10 length. U/T
-are equivalent for sequence-derived features. Frequencies exclude ambiguous
-windows from their denominators. MFE and task-specific motifs are not added.
+Both the baseline and property decodability use log10 length. The baseline
+reads sequences as gb-qc does: U and T are not merged, and a symbol such as N
+gets its own column. MFE and task-specific motifs are not added.
 
 Inspect scores:
 

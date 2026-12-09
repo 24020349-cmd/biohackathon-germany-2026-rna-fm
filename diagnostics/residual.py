@@ -4,17 +4,17 @@ import numpy as np
 import pandas as pd
 
 from diagnostics.common import arguments, identity, labelled, load, probe_inputs, run_probe, save
-from diagnostics.features import sequence_features
 from shared.probe import LABEL_KINDS, difference, result_rows
+from shared.qc_features import feature_names, qc_features
 
 
 def evaluate(bundle):
     """All three predictors share exactly the same ordered labelled rows."""
     bundle = labelled(bundle)
     tables, vectors, info = bundle["tables"], bundle["vectors"], bundle["info"]
-    features = {s: sequence_features(t, info["seq_col"]) for s, t in tables.items()}
+    features = qc_features(tables, info["seq_col"])
     matrices = {"embedding": vectors,
-                "qc_features": {s: f.to_numpy() for s, f in features.items()},
+                "qc_features": features,
                 "joint": {s: np.hstack([vectors[s], features[s]]) for s in tables}}
     kind = LABEL_KINDS[info["task_type"]]
     results = {name: run_probe(kind, probe_inputs(bundle, x), **bundle.get("probe_options", {}))
@@ -23,7 +23,7 @@ def evaluate(bundle):
     bundle["provenance"]["probe_fit_status"] = {
         name: {key: result[key] for key in ("max_iter", "selected_fit_converged")}
         for name, result in results.items()}
-    return bundle, results, list(features["train"].columns)
+    return bundle, results, feature_names(tables, info["seq_col"])
 
 
 def rows_for(args, bundle, results):
@@ -32,7 +32,7 @@ def rows_for(args, bundle, results):
     for name, quantity in (("embedding", "score"), ("qc_features", "score"), ("joint", "score_joint")):
         columns = {**base, "quantity": quantity}
         if name == "qc_features":
-            columns.update(model="qc_features", variant="sequence_v1")
+            columns.update(model="qc_features", variant="default")
         rows += result_rows(results[name], **columns)
     for name, quantity in (("embedding", "gain"), ("joint", "gain_joint")):
         for metric in results[name]["scores"]:

@@ -41,8 +41,14 @@ def main():
     other.collection = args.cleaned_collection or args.collection
     original, first, features = evaluate(load(args))
     cleaned, second, other_features = evaluate(load(other))
-    if original["info"]["task_type"] != cleaned["info"]["task_type"] or features != other_features:
-        raise ValueError("counterparts need the same task type and feature definitions")
+    # The QC features take their bases from each dataset's train split, so the
+    # column lists may differ (an N in one dataset only) under one definition:
+    # compare the sequence columns, not the names.
+    def columns(names):
+        return [name.split(":", 1)[0] for name in names if name.endswith(":log10_length")]
+    if (original["info"]["task_type"] != cleaned["info"]["task_type"]
+            or columns(features) != columns(other_features)):
+        raise ValueError("counterparts need the same task type and sequence columns")
     if original["info"]["task_type"] != "Regression":
         classes = [np.unique(b["tables"]["train"][b["info"]["label_col"]]).tolist()
                    for b in (original, cleaned)]
@@ -56,7 +62,7 @@ def main():
             value, lo, hi = independent_gap(first[name], second[name], metric)
             base = identity(args, original, "debiasing")
             if name == "qc_features":
-                base.update(model="qc_features", variant="sequence_v1")
+                base.update(model="qc_features", variant="default")
             rows.append({**base, "quantity": "gap_joint" if name == "joint" else "gap",
                          "metric": metric, "value": value, "ci_low": lo, "ci_high": hi})
     save(args, original, "debiasing", rows, extra={"cleaned_collection": other.collection,

@@ -107,12 +107,11 @@ outputs belong in these folders.
 paired bootstrap intervals. Predictors use exactly the same labelled rows.
 Scaling and probe selection use train/validation only, following `PROBE.md`.
 
-The baseline is length, 4 nucleotide frequencies and 16 dinucleotide
-frequencies, separately for every sequence column. U and T are equivalent;
-ambiguous windows are excluded from frequency denominators. Length counts all
-characters. Empty sequences and sequences with no canonical base are rejected.
-These definitions are explicit; this implementation is not a call to gb-qc and
-does not assume every upstream QC version uses identical ambiguity conventions.
+The baseline is `shared/qc_features.py`, the features gb-qc compares between
+classes: log10 length, and the frequency of each base and each dinucleotide,
+separately for every sequence column. The bases are those of the train split,
+read in upper case as gb-qc reads them (U and T are not merged, and a symbol
+such as N gets its own column). It is computed here, not by calling gb-qc.
 MFE is not included. Dataset-specific motifs/library indicators are not silently
 added to the standard baseline.
 

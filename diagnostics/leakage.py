@@ -78,7 +78,7 @@ def main():
             counts[name + ":" + metric] = n
             base = identity(args, bundle, "leakage")
             if name == "qc_features":
-                base.update(model="qc_features", variant="sequence_v1")
+                base.update(model="qc_features", variant="default")
             suffix = "_joint" if name == "joint" else ""
             for quantity, values in (("score_unleaked"+suffix, unflagged), ("cost"+suffix, cost)):
                 value, lo, hi = values

@@ -64,11 +64,17 @@ the CPU-only `local_window` control. This local conversion is not a WP1 release.
   length, nucleotide frequencies and dinucleotide frequencies (GC content is
   their sum), plus MFE once gb-qc computes it. They go through the probe
   protocol as one more model, `qc_features`.
+  [`shared/qc_features.py`](../shared/qc_features.py) computes them: log10 of
+  the length, and the frequencies over the bases of the train split.
 - **Probes**: label probes on the embedding, on the QC features, and on both
   side by side.
 - **Writes**: `score` for the embedding and for `qc_features`, `score_joint`
   for both side by side, `gain` (the embedding's score minus the baseline's)
-  and `gain_joint` (the joint score minus the baseline's). Primary: `gain`.
+  and `gain_joint` (the joint score minus the baseline's), each for every
+  metric of the label. Primary: `gain`. The differences are bootstrapped
+  paired. The baseline's `score` rows (model `qc_features`, variant `default`)
+  are written into each run's `results.tsv` next to the model's, so `compare`
+  can show them side by side.
 - **Reading it**: a `gain` at or below zero means the embedding-only probe does not
   outperform this baseline. It may still contain complementary information. A `gain_joint` above zero means
   the embedding adds something, even where it doesn't beat the baseline on its

@@ -12,8 +12,8 @@ import numpy as np
 import pandas as pd
 
 from diagnostics.common import arguments, labelled, load, save
-from diagnostics.features import sequence_features
 from diagnostics.groups import holdout
+from shared.qc_features import qc_features
 from shared.probe import CLASSIFICATION, LABEL_KINDS, METRICS, codes, fit, predict, score, standardise
 
 
@@ -32,8 +32,8 @@ def validation_curves(bundle, alphas):
     if kind in CLASSIFICATION:
         classes, y["train"] = np.unique(y["train"], return_inverse=True)
         y["val"] = codes(classes, y["val"])
-    features = {s: sequence_features(bundle["tables"][s], bundle["info"]["seq_col"]).to_numpy()
-                for s in ("train", "val")}
+    features = qc_features({s: bundle["tables"][s] for s in ("train", "val")},
+                           bundle["info"]["seq_col"])
     matrices = {"embedding": {s: bundle["vectors"][s] for s in ("train", "val")},
                 "qc_features": features,
                 "joint": {s: np.hstack([bundle["vectors"][s], features[s]]) for s in ("train", "val")}}
