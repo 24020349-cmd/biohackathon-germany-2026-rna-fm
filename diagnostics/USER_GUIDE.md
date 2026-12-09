@@ -690,7 +690,8 @@ uv run --extra visualization python -m diagnostics.compare \
   --metric spearman --out "$results_root/mrl/recomparison"
 ```
 
-For binary/multiclass target comparisons, select `--metric auroc` instead.
+Without `--metric`, compare uses the primary metric of the runs' task: AUROC
+for binary/multiclass targets, Spearman for regression.
 Paired predictions require identical ordered test IDs/targets and compatible
 recorded input splits. A development run and a full run are not a paired
 comparison. Do not combine different datasets into one model ranking.

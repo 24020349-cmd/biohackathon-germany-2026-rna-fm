@@ -23,7 +23,7 @@ from diagnostics.tuning import validation_curves
 from shared import cache
 from shared.probe import ALPHAS
 from shared.split_hash import split_hash
-from test_diagnostics import bundle
+from tests.test_diagnostics import bundle
 
 
 class CompletionTests(unittest.TestCase):

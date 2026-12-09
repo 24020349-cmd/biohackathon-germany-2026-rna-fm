@@ -260,8 +260,16 @@ def representation_variant(args):
 
 
 def identity(args, bundle, diagnostic, target="label"):
+    """The identifying columns of results.tsv. split_hash is the test split's as
+    the dataset defines it, before rows without a label are dropped, so it
+    matches the dataset's own split_hash. A sampled run (--max-rows) keeps the
+    hash of its sample, so that compare never mixes it with a full run."""
+    provenance = bundle.get("provenance", {})
+    test_hash = provenance.get("original_split_hashes", {}).get("test")
+    if provenance.get("sampled") or test_hash is None:
+        test_hash = split_hash(bundle["tables"]["test"], bundle["info"]["seq_col"])
     return dict(diagnostic=diagnostic, collection=args.collection, dataset=args.dataset,
-                split_hash=split_hash(bundle["tables"]["test"], bundle["info"]["seq_col"]),
+                split_hash=test_hash,
                 model=args.model, variant=representation_variant(args), target=target)
 
 
@@ -283,6 +291,43 @@ def run_probe(kind, inputs, **options):
     return result
 
 
+# Options that make a run a different experiment, with their defaults. A native
+# run that sets any of them gets its own results folder (see run_folder_name),
+# so that, for example, two held-out groups don't replace each other.
+RUN_OPTIONS = {
+    "group": None, "held_out": None, "all_held_out": False,
+    "property_column": [], "categorical_property": [],
+    "cleaned_dataset": None, "cleaned_collection": None, "leaked_ids": None,
+    "max_rows": None, "max_iter": 1000, "alphas": None, "colours": None,
+    "max_points": 3000, "seed": 0, "sample_seed": 0, "neighbors": 15,
+    "min_dist": .1, "pca_only": False, "colour_limit": [],
+}
+
+
+def run_folder_name(args):
+    """The dataset's folder name, followed by each run option that differs from
+    its default: vexseq_psi+group=exon,held_out=X. Without such options, the
+    dataset name alone, as before. A long or unsafe tag becomes a short hash."""
+    parts = []
+    for name, default in RUN_OPTIONS.items():
+        value = getattr(args, name, default)
+        if value is None or value == default or value is False:
+            continue
+        if value is True:
+            parts.append(name)
+            continue
+        if isinstance(value, (list, tuple)):
+            value = ",".join(" ".join(map(str, v)) if isinstance(v, (list, tuple)) else str(v)
+                             for v in value)
+        parts.append(f"{name}={value}")
+    if not parts:
+        return args.dataset
+    tag = ",".join(parts)
+    if len(tag) > 120 or any(c in tag for c in '/\\\0'):
+        tag = hashlib.sha256(tag.encode()).hexdigest()[:12]
+    return f"{args.dataset}+{tag}"
+
+
 def save(args, bundle, diagnostic, rows, extra=None, artifacts=None):
     """Compute first, write to a temporary directory, then replace the old run."""
     from shared.probe import write_results
@@ -292,7 +337,8 @@ def save(args, bundle, diagnostic, rows, extra=None, artifacts=None):
         folder = args.out.resolve()
     else:
         from shared.data import data_root
-        folder = data_root() / "results" / diagnostic / args.model / args.variant / args.collection / args.dataset
+        folder = (data_root() / "results" / diagnostic / args.model / args.variant
+                  / args.collection / run_folder_name(args))
     # Never replace an unrelated folder, a repository, or an input directory.
     if folder.exists() and any(folder.iterdir()):
         record = folder / "run.json"

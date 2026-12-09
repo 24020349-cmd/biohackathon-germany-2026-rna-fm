@@ -30,7 +30,10 @@ def read_runs(folders):
     if len({(r["collection"], r["dataset"]) for _, r in records}) != 1:
         raise ValueError("compare one dataset at a time; differing tasks are not one ranking")
     frame = pd.concat(frames, ignore_index=True)
-    groups = frame.groupby(["diagnostic", "target"]) if {"diagnostic", "target"} <= set(frame) else [(None, frame)]
+    # One test split per dataset: debiasing runs hold rows of two datasets (the
+    # original and the cleaned one), each with its own split_hash.
+    keys = [k for k in ("diagnostic", "target", "collection", "dataset") if k in frame]
+    groups = frame.groupby(keys) if keys else [(None, frame)]
     if any(group.split_hash.nunique() != 1 for _, group in groups):
         raise ValueError("test split hashes differ within a diagnostic/target comparison")
     return frame, records
@@ -130,15 +133,29 @@ def property_plot(frame, destination):
     return True
 
 
+def task_of(run):
+    """The task type a saved run records, or None."""
+    return run.get("settings", {}).get("task") or run.get("provenance", {}).get("task_type")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folders", nargs="+", type=Path)
-    parser.add_argument("--metric", default="spearman")
+    parser.add_argument("--metric", help="default: the primary metric of the runs' task "
+                                         "(AUROC for classification, Spearman for regression)")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     started = start_record()
     frame, records = read_runs(args.folders)
+    if args.metric is None:
+        tasks = {task_of(run) for _, run in records} - {None}
+        if len(tasks) != 1:
+            raise ValueError("cannot choose a default metric: give --metric")
+        args.metric = METRICS[LABEL_KINDS[tasks.pop()]][0]
+        print(f"metric: {args.metric}")
     paired = paired_results(records, args.metric)
+    if paired.empty and sum(run["diagnostic"] == "residual" for _, run in records) > 1:
+        print(f"no paired comparison: {args.metric} is not a metric of these runs' task")
     first = records[0][1]
     args.model, args.variant = "comparison", "saved_runs"
     args.collection, args.dataset = first["collection"], first["dataset"]
@@ -150,6 +167,8 @@ def main():
         artifacts = {"comparison.tsv": frame, "paired.tsv": paired}
         if comparison_plot(frame, args.metric, image):
             artifacts["scores.png"] = image
+        else:
+            print(f"no score plot: no label rows with metric {args.metric}")
         image = Path(work)/"properties.png"
         if property_plot(frame, image):
             artifacts["properties.png"] = image
