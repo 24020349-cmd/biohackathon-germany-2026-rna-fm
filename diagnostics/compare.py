@@ -13,14 +13,14 @@ import tempfile
 import numpy as np
 import pandas as pd
 
-from diagnostics.common import save, start_record
+from diagnostics.common import resolve_run, save, start_record
 from shared.probe import LABEL_KINDS, METRICS, difference
 
 
 def read_runs(folders):
     frames, records = [], []
     for folder in folders:
-        folder = Path(folder)
+        folder = resolve_run(folder)
         run = json.loads((folder / "run.json").read_text(encoding="utf-8"))
         table = pd.read_csv(folder / "results.tsv", sep="\t")
         table["source_folder"] = str(folder.resolve())

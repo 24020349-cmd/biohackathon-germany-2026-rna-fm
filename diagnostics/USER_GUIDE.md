@@ -189,8 +189,10 @@ contributions; see [VALIDATION.md](VALIDATION.md) for the recorded version.
   Copy the closing `PY` too, alone on its line. It is not a Python REPL session.
 - Variables and arrays defined here last only in this terminal. Repeat setup
   and argument definitions after opening another terminal.
-- Use a new `--out` directory for a different experiment. Repeating an analysis
-  into its own existing directory replaces that directory's contents.
+- Use a new `--out` directory for a different experiment. Each run writes to a
+  new folder of its own inside it, named after its start time
+  (`<out>/20261209-181530/`), so repeating an analysis keeps the earlier
+  results. `<out>/latest/` points at the newest run.
 
 ## 3. Obtain and check the teaching data
 
@@ -291,7 +293,7 @@ uv run python -m diagnostics.inventory \
 Read the inventory from the terminal:
 
 ```bash
-uv run python - "$results_root/inventory/coverage.tsv" <<'PY'
+uv run python - "$results_root/inventory/latest/coverage.tsv" <<'PY'
 import sys
 import pandas as pd
 table = pd.read_csv(sys.argv[1], sep="\t")
@@ -451,7 +453,7 @@ uv run --extra visualization python -m diagnostics.splits "${mrl_args[@]}" \
 Print a table without opening a spreadsheet:
 
 ```bash
-uv run python - "$results_root/mrl/describe/examples.tsv" <<'PY'
+uv run python - "$results_root/mrl/describe/latest/examples.tsv" <<'PY'
 import sys
 import pandas as pd
 table = pd.read_csv(sys.argv[1], sep="\t")
@@ -526,7 +528,7 @@ gets its own column. MFE and task-specific motifs are not added.
 Inspect scores:
 
 ```bash
-uv run python - "$results_root/mrl/residual/results.tsv" <<'PY'
+uv run python - "$results_root/mrl/residual/latest/results.tsv" <<'PY'
 import sys
 import pandas as pd
 table = pd.read_csv(sys.argv[1], sep="\t")
@@ -1419,7 +1421,7 @@ comparing with an upstream paper that uses a different definition.
 ### 21.2 Read the run record
 
 ```bash
-uv run python - "$results_root/mrl/residual/run.json" <<'PY'
+uv run python - "$results_root/mrl/residual/latest/run.json" <<'PY'
 import json
 import sys
 with open(sys.argv[1]) as handle:
@@ -1475,14 +1477,16 @@ screenshot or scalar score. Preserve the accompanying source/protocol context.
 Generated outputs, embeddings and data stay outside Git. Their redistribution
 still depends on the applicable source terms.
 
-### 21.5 Rerunning and overwriting
+### 21.5 Rerunning
 
 Use a distinct `--out` for each model, checkpoint, layer, seed, split design
-and development/full setting. A repeat run into its own marked directory
-replaces **all** that run directory's contents after computing its results.
-Do not place unrelated notes/data inside a replaceable run directory.
-The writer refuses unrelated existing directories; it is not a general file
-management tool. It does not provide rollback/history after replacement.
+and development/full setting. No run replaces another: each run writes to a new
+folder named after its start time inside `--out` (or inside its default folder
+under `results/`), and `latest` points at the newest. Commands that read saved
+runs (`compare`, `group_gains`, `stability`, `structure_compare`, `leakage`,
+`shared.report`) take the newest run when given the experiment folder; give a
+run's own folder to use an older one. The writer refuses to write into an
+unrelated existing directory.
 
 Stopping a process before its final write normally leaves the earlier
 completed output in place, or no completed output for a new run. Check its

@@ -12,11 +12,11 @@ import unittest
 import numpy as np
 import pandas as pd
 
-from diagnostics.common import identity, labelled, run_folder_name
+from diagnostics.common import identity, labelled, resolve_run, run_folder_name, save
 from diagnostics.compare import prediction_column, read_runs
 from diagnostics.groups import holdout
 from shared.probe import COLUMNS
-from shared.report import join_results
+from shared.report import join_results, run_results
 from shared.split_hash import split_hash
 from tests.test_diagnostics import bundle
 
@@ -176,6 +176,61 @@ class CompareTests(unittest.TestCase):
                                  .8, .7, .9, 1, 10, 5]])
             with self.assertRaisesRegex(ValueError, "hashes differ"):
                 read_runs([Path(work) / "a", Path(work) / "b"])
+
+
+class RunHistoryTests(unittest.TestCase):
+    """No run replaces an earlier one; readers take the newest by default."""
+
+    def run_twice(self, out):
+        b = bundle()
+        b["provenance"] = {}
+        for value in ("first", "second"):
+            save(native_args(out=out), b, "residual", [], extra={"marker": value})
+        return sorted(p for p in out.iterdir() if p.is_dir() and not p.is_symlink())
+
+    def test_a_second_run_keeps_the_first(self):
+        with tempfile.TemporaryDirectory() as work:
+            runs = self.run_twice(Path(work) / "exp")
+            self.assertEqual(len(runs), 2)
+            markers = [json.loads((r / "run.json").read_text())["marker"] for r in runs]
+            self.assertEqual(markers, ["first", "second"])
+
+    def test_readers_take_the_newest_run_or_the_one_named(self):
+        with tempfile.TemporaryDirectory() as work:
+            exp = Path(work) / "exp"
+            first, second = self.run_twice(exp)
+            self.assertEqual(resolve_run(exp), second)
+            self.assertEqual(resolve_run(first), first)
+            self.assertEqual(resolve_run(exp / "run.json"), second / "run.json")
+
+    def test_latest_points_at_the_newest_run(self):
+        with tempfile.TemporaryDirectory() as work:
+            exp = Path(work) / "exp"
+            second = self.run_twice(exp)[-1]
+            latest = exp / "latest"
+            if latest.is_symlink():  # not where symbolic links aren't allowed
+                self.assertEqual(latest.resolve(), second.resolve())
+                self.assertEqual(resolve_run(latest), latest)
+            self.assertEqual(resolve_run(exp), second)
+
+    def test_a_folder_from_before_run_folders_still_reads(self):
+        with tempfile.TemporaryDirectory() as work:
+            exp = Path(work) / "exp"
+            exp.mkdir()
+            (exp / "run.json").write_text(json.dumps({"diagnostic": "residual"}))
+            self.assertEqual(resolve_run(exp), exp)
+            new = self.run_twice(exp)[-1]
+            self.assertEqual(resolve_run(exp), new)
+            self.assertTrue((exp / "run.json").is_file())
+
+    def test_report_takes_the_newest_run_unless_all_runs(self):
+        with tempfile.TemporaryDirectory() as work:
+            results = Path(work) / "results"
+            exp = results / "residual" / "m" / "default" / "c" / "d"
+            first, second = self.run_twice(exp)
+            self.assertEqual(run_results(results), [second / "results.tsv"])
+            self.assertEqual(run_results(results, all_runs=True),
+                             [first / "results.tsv", second / "results.tsv"])
 
 
 if __name__ == "__main__":

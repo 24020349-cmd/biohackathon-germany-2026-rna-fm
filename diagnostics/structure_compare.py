@@ -14,7 +14,7 @@ import tempfile
 import numpy as np
 import pandas as pd
 
-from diagnostics.common import save, start_record
+from diagnostics.common import save, start_record, resolve_run
 from diagnostics.structure import BASELINE_COLUMN
 from shared.probe import COLUMNS, METRICS, RESAMPLES, score
 
@@ -134,6 +134,7 @@ def main():
     args = parser.parse_args()
     started = start_record()
     records, frames, nt, native, maps = [], [], [], [], []
+    args.folders = [resolve_run(folder) for folder in args.folders]
     for folder in args.folders:
         run = json.loads((folder/"run.json").read_text(encoding="utf-8"))
         if run["diagnostic"] not in ("structure", "maps", "nucleotide"):

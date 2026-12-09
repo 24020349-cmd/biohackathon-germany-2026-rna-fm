@@ -95,10 +95,11 @@ The scripts and outputs are:
 | `groups` | Where does predictive performance vary? | subgroup scores, statuses, intervals and predictions |
 
 Every command writes `run.json` and the standard `results.tsv`. Commands without
-scalar results write a header-only file. Repeating a command replaces its own
-output directory, so use separate directories for models, variants and seeds.
-The writer refuses to replace an unrelated directory. Only replaceable analysis
-outputs belong in these folders.
+scalar results write a header-only file. Each run writes to a new folder of its
+own inside the output directory, named after its start time, so repeating a
+command keeps earlier results; `latest` points at the newest run, and commands
+that read saved runs take the newest one. Use separate directories for models,
+variants and seeds. The writer refuses to write into an unrelated directory.
 
 ### Read the residual comparison
 

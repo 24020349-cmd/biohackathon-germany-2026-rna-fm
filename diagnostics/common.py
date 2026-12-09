@@ -11,6 +11,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import re
 import shutil
 import subprocess
 import tempfile
@@ -328,24 +329,92 @@ def run_folder_name(args):
     return f"{args.dataset}+{tag}"
 
 
+# A run's own folder: its start time, YYYYMMDD-HHMMSS, local time, plus -2,
+# -3, ... if two runs start in the same second. The names sort in time order.
+RUN_STAMP = re.compile(r"^\d{8}-\d{6}(-\d+)?$")
+
+
+def is_run(folder):
+    return folder.is_dir() and RUN_STAMP.match(folder.name) and (folder / "run.json").is_file()
+
+
+def run_order(folder):
+    """Sort key of run folders: start time, then the -2, -3, ... of runs that
+    started in the same second, as numbers."""
+    stamp, _, n = folder.name.partition("-")[2].partition("-")
+    return folder.name[:8], stamp, int(n or 1)
+
+
+def resolve_run(path):
+    """The run that path names. An experiment folder (the folder a diagnostic
+    was given, or its default under results/) gives its newest run; a run's own
+    folder gives itself; a folder from before runs had their own folder, with
+    run.json directly in it, gives itself. A file in a run (run.json,
+    leaked_ids.tsv, ...) that isn't there is looked up in the newest run of its
+    folder. Older runs stay readable by naming their folder."""
+    path = Path(path)
+    if path.is_dir():
+        runs = sorted((p for p in path.iterdir() if is_run(p)), key=run_order)
+        if runs and not RUN_STAMP.match(path.name):
+            return runs[-1]
+        if (path / "run.json").is_file():
+            return path
+        raise FileNotFoundError(f"{path}: no diagnostic run here")
+    if not path.exists() and path.parent.is_dir():
+        return resolve_run(path.parent) / path.name
+    return path
+
+
+def new_run_folder(base):
+    """A new, not yet existing folder for one run inside base."""
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    folder, n = base / stamp, 1
+    while folder.exists():
+        n += 1
+        folder = base / f"{stamp}-{n}"
+    return folder
+
+
+def point_latest(base, folder):
+    """Points base/latest at the newest run, as a shortcut for reading its files
+    by path (base/latest/results.tsv). Best effort: where symbolic links aren't
+    allowed, there is no shortcut, and resolve_run still finds the newest run."""
+    link = base / "latest"
+    if link.exists() and not link.is_symlink():
+        return
+    temporary = base / f".latest-{os.getpid()}"
+    try:
+        temporary.symlink_to(folder.name, target_is_directory=True)
+        os.replace(temporary, link)
+    except OSError:
+        temporary.unlink(missing_ok=True)
+
+
 def save(args, bundle, diagnostic, rows, extra=None, artifacts=None):
-    """Compute first, write to a temporary directory, then replace the old run."""
+    """Compute first, then write the run to a new folder of its own, named after
+    its start time, inside the experiment folder (--out, or its default under
+    results/ in the data root). No run replaces or deletes an earlier one;
+    readers take the newest run of an experiment folder (resolve_run)."""
     from shared.probe import write_results
     if args.demo_root and args.out is None:
         raise ValueError("teaching runs require --out to keep them distinct from native cache results")
     if args.out:
-        folder = args.out.resolve()
+        base = args.out.resolve()
     else:
         from shared.data import data_root
-        folder = (data_root() / "results" / diagnostic / args.model / args.variant
-                  / args.collection / run_folder_name(args))
-    # Never replace an unrelated folder, a repository, or an input directory.
-    if folder.exists() and any(folder.iterdir()):
-        record = folder / "run.json"
-        if not record.is_file() or json.loads(record.read_text()).get("diagnostic") != diagnostic:
-            raise ValueError(f"refusing to replace unrelated directory {folder}")
-    if args.demo_root and (folder == args.demo_root.resolve() or folder in args.demo_root.resolve().parents):
-        raise ValueError("output must not replace the input repository or its parents")
+        base = (data_root() / "results" / diagnostic / args.model / args.variant
+                / args.collection / run_folder_name(args))
+    # Write only into a new folder or one that holds runs (from before runs had
+    # their own folder too): never into an unrelated folder.
+    if base.exists() and any(base.iterdir()):
+        legacy = base / "run.json"
+        holds_runs = any(is_run(p) for p in base.iterdir())
+        if not holds_runs and not (legacy.is_file() and
+                                   json.loads(legacy.read_text()).get("diagnostic") == diagnostic):
+            raise ValueError(f"refusing to write runs into unrelated directory {base}")
+    if args.demo_root and (base == args.demo_root.resolve() or base in args.demo_root.resolve().parents):
+        raise ValueError("output must not be the input repository or its parents")
+    folder = new_run_folder(base)
     def git(*command):
         result = subprocess.run(["git", "-c", f"safe.directory={ROOT.as_posix()}", *command],
                                 cwd=ROOT, capture_output=True, text=True)
@@ -383,7 +452,6 @@ def save(args, bundle, diagnostic, rows, extra=None, artifacts=None):
                 value.to_csv(destination, sep="\t", index=False)
             else:
                 shutil.copyfile(value, destination)
-        if folder.exists():
-            shutil.rmtree(folder)
         out.rename(folder)
+    point_latest(base, folder)
     print(f"wrote {folder}")

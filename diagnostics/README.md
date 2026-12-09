@@ -27,13 +27,16 @@ uv run python -m diagnostics.<diagnostic> <model> <collection> <dataset> [--vari
 It writes `results.tsv` and `run.json` (the commit, whether the code had
 uncommitted changes, and when it ran) to
 `results/<diagnostic>/<model>/<variant>/<collection>/<dataset>/` under the data
-root, and replaces what an earlier run wrote there. A run with options that
-make it a different experiment (`--group`, `--held-out`, `--property-column`,
+root, each run in a new folder of its own named after its start time
+(`.../<dataset>/20261209-181530/`), so no run replaces an earlier one;
+`latest` points at the newest run. A run with options that make it a different
+experiment (`--group`, `--held-out`, `--property-column`,
 `--cleaned-dataset`, `--max-rows` and so on) writes to
 `<dataset>+<options>/` instead, for example `vexseq_psi+group=exon,held_out=X/`,
-so runs with different options don't replace each other. `--out` sets the
-folder by hand. `python -m shared.report` joins all of them into
-`report/results.tsv`, and writes a row that several files repeat (the baseline
+so each experiment keeps its own runs. `--out` sets the experiment folder by
+hand; its runs get their own folders in it the same way. `python -m shared.report` joins all of them into
+`report/results.tsv` from the newest run of each experiment (`--all-runs`:
+from every run), and writes a row that several files repeat (the baseline
 rows of each model's residual run) once. The sequence commands now include `residual`, `decodability`, `groups`,
 `debiasing`, `leakage`, `describe` and `visualize`. Explicit teaching-data
 commands `structure` and `maps` cover PDB examples. See [DEMO.md](DEMO.md)

@@ -3,8 +3,8 @@ results.tsv. Run it from the repository root:
 
     uv run python -m shared.report [results.tsv ...] [--out PATH]
 
-Without files, it joins every results.tsv under results/ in the data root, in
-path order. It writes report/results.tsv under the data root, or to --out.
+Without files, it joins the results.tsv of the newest run of every experiment
+under results/ in the data root, in path order (--all-runs: of every run). It writes report/results.tsv under the data root, or to --out.
 
 Not yet: the per-(model, dataset) report, and marking the results that come
 from uncommitted changes.
@@ -44,14 +44,35 @@ def join_results(paths, out):
     return repeats
 
 
+def run_results(results, all_runs=False):
+    """The results.tsv files under results/: one experiment folder is
+    results/<diagnostic>/<model>/<variant>/<collection>/<dataset>[+<options>]/,
+    and each run has its own folder in it, named after its start time. A
+    results.tsv directly in the experiment folder is from before that: it counts
+    as the experiment's oldest run."""
+    from diagnostics.common import is_run, run_order
+    paths = []
+    for experiment in sorted(p for p in results.glob("*/*/*/*/*") if p.is_dir()):
+        runs = sorted((p for p in experiment.iterdir() if is_run(p)), key=run_order)
+        found = [p / "results.tsv" for p in runs if (p / "results.tsv").is_file()]
+        if (experiment / "results.tsv").is_file():
+            found.insert(0, experiment / "results.tsv")
+        paths += found if all_runs else found[-1:]
+    return paths
+
+
 def main():
     parser = argparse.ArgumentParser(description="Join the diagnostics' results.tsv files.")
     parser.add_argument("paths", nargs="*", type=Path,
                         help="the files to join; all under results/ in the data root if none")
     parser.add_argument("--out", type=Path, help="default: report/results.tsv in the data root")
+    parser.add_argument("--all-runs", action="store_true",
+                        help="join every run of each experiment, not only its newest")
     args = parser.parse_args()
-    # results/<diagnostic>/<model>/<variant>/<collection>/<dataset>[+<options>]/results.tsv
-    paths = args.paths or sorted((data_root() / "results").glob("*/*/*/*/*/results.tsv"))
+    from diagnostics.common import resolve_run
+    # A results.tsv named by its experiment folder is read from the newest run.
+    paths = ([resolve_run(path) for path in args.paths] if args.paths
+             else run_results(data_root() / "results", args.all_runs))
     if not paths:
         sys.exit(f"there is no results.tsv under {data_root() / 'results'}")
     out = args.out or data_root() / "report" / "results.tsv"
