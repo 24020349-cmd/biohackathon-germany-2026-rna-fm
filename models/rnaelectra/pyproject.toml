@@ -1,0 +1,10 @@
+[project]
+name = "rnaelectra-adapter"
+version = "0.1.0"
+description = "RNAElectra discriminator adapter (FreakingPotato/RNAElectra)"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.26.0",
+    "torch>=2.2.0",
+    "transformers>=4.48.0",
+]

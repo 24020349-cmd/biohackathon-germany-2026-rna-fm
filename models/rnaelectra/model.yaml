@@ -1,0 +1,22 @@
+variants:
+  default:
+    description: >-
+      Last encoder layer (22 of 22, 512 dimensions) of FreakingPotato/RNAElectra
+      (Hugging Face commit c3eb14b572e7, ModernBERT discriminator with global
+      attention in every layer). Manual tokenization uppercases input, maps U to T,
+      prepends [CLS] (id 2) with no trailing [EOS], maps A/C/G/T to 11..14, and
+      maps any other character to [UNK] (id 1); [CLS] is dropped from outputs.
+      Sequence level: mean of nucleotide vectors (truncated at 1024 nt).
+      Nucleotide level: one vector per nucleotide (chunked in 1024-nt windows).
+  layer_11:
+    description: >-
+      Middle encoder layer (11 of 22, 512 dimensions) of FreakingPotato/RNAElectra
+      (commit c3eb14b572e7) for intermediate-layer structural and regulatory probing
+      in WP3 validation sweeps.
+
+training_data:
+  corpora:
+    - name: RNAcentral (44.6M non-coding RNA sequences, cut to 1024-nt crops)
+      version: "24.0 and 25.0"
+      url: https://doi.org
+  datasets: []
