@@ -39,7 +39,11 @@ size), including loading the model:
 ## Embeddings
 
 - **default**: available at `sequence` and `nucleotide` level.
-  - Layer: the last transformer layer (12 of 12), 640 dimensions.
+  - Layer: the last transformer layer (12 of 12), 640 dimensions, unless
+    `ADAPTER_LAYERS` picks another. Layer 0 is the input embeddings (before any
+    transformer block), layers 1 to 12 are the outputs of transformer blocks 1
+    to 12, and negative numbers count from the end (-1 = 12, the default). The
+    adapter takes one layer at a time and stops for a layer outside 0 to 12.
   - Special tokens: the authors' batch converter adds `[CLS]` at the start and
     `[EOS]` at the end, and pads shorter sequences in a batch. The adapter
     drops all three, keeping only the nucleotide positions.

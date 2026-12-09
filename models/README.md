@@ -45,6 +45,7 @@ It passes everything in environment variables. Paths are absolute.
 | `ADAPTER_VARIANT` | The variant to run, for example `default` |
 | `ADAPTER_LEVEL` | `sequence` for one vector per sequence, `nucleotide` for one vector per nucleotide |
 | `ADAPTER_DEVICE` | Where to run, for example `cuda` or `cpu` |
+| `ADAPTER_LAYERS` | Optional. The layers to return, for example `12` or `6,12`; negative numbers count from the end. Without it, `-1`: the last layer. The model's README says what each number means |
 
 ### Input
 
