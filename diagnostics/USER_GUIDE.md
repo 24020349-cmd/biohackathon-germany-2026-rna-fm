@@ -1029,8 +1029,10 @@ positions; unresolved positions are excluded from fitting/scoring. A separate
 local five-nucleotide window control is fitted on the same positions.
 
 `nucleotide_predictions.tsv` has RNA `id`, zero-based `position`, binary
-`paired` target and paired-state probabilities for the model and local-window
-control. The scalar file reports AUROC/AUPRC; `n_train` and `n_test` count
+`paired` target and paired-state probabilities for the model (column named
+after it) and the local-window control (column `builtin_local_window`, so a
+model named `local_window` cannot overwrite it; older runs called it
+`local_window`). The scalar file reports AUROC/AUPRC; `n_train` and `n_test` count
 labelled nucleotides, not RNAs. Intervals resample whole RNAs. Solver warnings,
 selected-fit convergence and source/gold hashes are retained in the run record.
 
@@ -1157,8 +1159,11 @@ uv run --extra visualization python -m diagnostics.structure_compare \
   --out "$results_root/pdb/controls/summary"
 ```
 
-This comparator accepts the teaching PDB `structure`/`maps` outputs, not the
-different native `nucleotide` prediction schema. It validates matching test
+This comparator accepts the teaching PDB `structure`/`maps` outputs and binary
+native `nucleotide` runs (for example a model and the native `local_window`
+control on the same dataset). Native runs are compared with each other only,
+and must share split hashes, label hashes, label/sequence columns and class
+codes. It validates matching test
 inputs/targets and known gold/training/validation hashes where recorded.
 Old outputs do not acquire missing historical hashes by being compared again.
 
@@ -1192,6 +1197,11 @@ uv run python -m diagnostics.archive "${archive_args[@]}" \
   --all-families --max-training-nucleotides 5000 \
   --out "$results_root/archive/all-families-capped"
 ```
+
+A family that cannot be evaluated (a single RNA, which gives no whole-RNA
+interval, or a split lacking a class) is refused on its own with
+`--held-out`; with `--all-families` it is recorded as `failed` with its
+reason in `experiments.tsv` and `run.json`, and the other families go on.
 
 The default cap is 20,000 training nucleotides. `--max-training-nucleotides 0`
 disables the cap, potentially increasing compute/RAM substantially. Use a new
@@ -1244,6 +1254,11 @@ uv run python -m diagnostics.nucleotide local_window wp3-local-demo pdb_paired \
   --label-format array --max-embedding-bytes 2147483648 \
   --out "$results_root/pdb/native-manual-steps"
 ```
+
+`--max-embedding-bytes` is an approximate memory limit. It refuses a float16
+cache array above it before loading, and refuses the probe if the estimated
+peak is above it: the float16 arrays plus float64 standardised copies of the
+training and scored nucleotides, roughly 8-10 times the training array.
 
 The converter only replaces a collection bearing its own provenance marker.
 It is a local diagnostic conversion, not an accepted/released WP1 dataset

@@ -9,18 +9,27 @@ as the contract in models/README.md says.
 """
 
 import os
+import re
 import sys
-import torch
 import numpy as np
 import numpy.ma as ma
 import pandas as pd
 
 from pathlib import Path
-from torch.utils.data import DataLoader, StackDataset
-from transformers import AutoModel, AutoTokenizer
+
+
+def clean_sequence(sequence: str) -> str:
+    """The sequence in the model's alphabet: upper case, T as U, and every other
+    letter or symbol (X in PDB sequences, say) as N. The length is unchanged."""
+    return re.sub("[^ACGUN]", "N", sequence.upper().replace("T", "U"))
 
 
 def compute_embeddings(sequences: list[str]) -> np.ndarray:
+    # Imported here, so that clean_sequence can be tested without torch.
+    import torch
+    from torch.utils.data import DataLoader, StackDataset
+    from transformers import AutoModel, AutoTokenizer
+
     model_path = "heqin-zhu/structRFM"
     revision = "5fca714bd82815c65a83d12d008a7b217ae57224"
 
@@ -53,7 +62,7 @@ def compute_embeddings(sequences: list[str]) -> np.ndarray:
             if os.environ["ADAPTER_LEVEL"] == "sequence":
                 if os.environ["ADAPTER_VARIANT"] == "default":
                     # CLS token, shape: (batch_size, 768)
-                    embeddings.append(emb[:, 0])
+                    embeddings.append(emb[:, 0].astype(np.float32))
                 elif os.environ["ADAPTER_VARIANT"] == "mean":
                     mask = np.isin(data['input_ids'].cpu().numpy(),
                                    [tokenizer.vocab['[CLS]'], tokenizer.vocab['[SEP]'], tokenizer.vocab['[PAD]']])
@@ -62,8 +71,8 @@ def compute_embeddings(sequences: list[str]) -> np.ndarray:
 
                     assert not values.mask.any()
 
-                    # CLS token, shape: (batch_size, 768)
-                    embeddings.append(values.data)
+                    # Mean of the nucleotide tokens, shape: (batch_size, 768)
+                    embeddings.append(values.data.astype(np.float32))
             elif os.environ["ADAPTER_LEVEL"] == "nucleotide":
                 # Sequence tokens, shape: (batch_size, 512, 768)
                 embeddings.append(emb[:, 1:-1].astype(np.float16))
@@ -86,19 +95,10 @@ def main() -> None:
     # Read the input file
     df = pd.read_csv(os.environ["ADAPTER_INPUT"], sep="\t", header=0, dtype={"id": "string", "sequence": "string"})
 
-    # Convert nucleotides to upper case letters
-    df["sequence"] = df["sequence"].str.upper()
-
-    # Replace T with U
-    df["sequence"] = df["sequence"].map(lambda sequence: sequence.replace("T", "U"))
-
-    # Check input sequences for the correct tokens
+    # Upper case, T as U, and any other letter or symbol as N (the tokenizer
+    # would map it to [UNK]); the lengths, and so the offsets, stay the same
+    df["sequence"] = df["sequence"].map(clean_sequence)
     sequences = df["sequence"].tolist()
-
-    # Check if the correct alphabet was used for the sequences
-    # Note: The tokenizer maps unknown letters to the [UNK] token, but we enforce using only valid letters here
-    if not (set(''.join(sequences)) <= {"A", "C", "G", "U", "N"}):
-        sys.exit(f"Unknown nucleotide letters {set(''.join(sequences))} in the sequences: Only A, C, G, U and N")
 
     sequence_lengths = df["sequence"].str.len().to_numpy()
 
