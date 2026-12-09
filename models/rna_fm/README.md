@@ -27,16 +27,14 @@ The code (`rna-fm`, https://github.com/ml4bio/RNA-FM) is
 
 Create the environment with `uv run --project models/rna_fm`.
 
-On CPU, embedding 8 sequences of 1022 nt (the longest possible, at the default
-batch size) peaks at about 2.2 GB of RAM and takes about 10 s, including loading
-the model (measured with `/usr/bin/time -v` on a 28-core VM). 
-GPU memory was not measured.
+Embedding 8 sequences of 1022 nt (the longest possible, at the default batch
+size), including loading the model:
 
-`RNA_FM_BATCH_SIZE` (default 8) sets how many sequences run at once. Raise
-on a GPU for speed.
+- On CPU: about 10 s and a peak of about 2.2 GB of RAM (measured with `/usr/bin/time -v` on a 28-core VM).
+- On a T4 GPU (Colab): about 7 s and a peak of about 2.6 GB of GPU memory (measured with `nvidia-smi`, so it includes CUDA's own overhead).
 
-torch comes from the CPU-only PyTorch index - the development VM has no
-GPU. For GPU runs - switch the index to cu126.
+`RNA_FM_BATCH_SIZE` (default 8) sets how many sequences run at once. On the T4, embedding 256 sequences of 1022 nt took about 28 s at batch size 8 (peak 2.6 GB) and 31 s at batch size 32 (peak 8.7 GB), so a larger batch does not speed up long sequences.
+
 
 ## Embeddings
 
