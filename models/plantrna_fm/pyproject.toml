@@ -1,0 +1,14 @@
+# This model's own environment. Nothing else in the repository uses it.
+[project]
+name = "plantrna-fm"
+version = "0"
+requires-python = ">=3.12"
+dependencies = [
+    "numpy",
+    "torch",
+    "transformers",
+    "pandas",
+]
+
+[tool.uv]
+package = false
