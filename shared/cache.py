@@ -27,10 +27,15 @@ def entry_path(model, variant, level, collection, dataset, major_version, split,
 
 
 def adapter_hash(model):
-    """SHA-256 over the adapter's files, one after the other."""
+    """SHA-256 over the adapter's files, one after the other, and over
+    adapter_base's code for adapters that use it."""
     digest = hashlib.sha256()
     for name in ADAPTER_FILES:
         digest.update((ROOT / "models" / model / name).read_bytes())
+    pyproject = (ROOT / "models" / model / "pyproject.toml").read_text()
+    if "adapter-base" in pyproject:
+        for name in ("pyproject.toml", "src/adapter_base/__init__.py"):
+            digest.update((ROOT / "models" / "_adapter_base" / name).read_bytes())
     return digest.hexdigest()
 
 
