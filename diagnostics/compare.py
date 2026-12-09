@@ -39,6 +39,13 @@ def read_runs(folders):
     return frame, records
 
 
+def prediction_column(table):
+    """The prediction columns' name in a residual run's predictions.tsv:
+    embedding, or qc_features for a run of the baseline alone."""
+    names = {c.split(":")[0] for c in table.columns[2:]}
+    return "embedding" if "embedding" in names else "qc_features"
+
+
 def paired_results(records, metric):
     results = []
     runs = [(folder, record) for folder, record in records if record["diagnostic"] == "residual"]
@@ -61,16 +68,17 @@ def paired_results(records, metric):
         if metric not in METRICS[kind]:
             continue
         y = left[target_a].to_numpy()
+        columns = [prediction_column(left), prediction_column(right)]
         if kind == "continuous":
-            predictions = [left.embedding.to_numpy(), right.embedding.to_numpy()]
+            predictions = [left[columns[0]].to_numpy(), right[columns[1]].to_numpy()]
         else:
             classes = a.get("prediction_classes")
             if classes != b.get("prediction_classes") or not classes:
                 raise ValueError("classification classes differ or were not recorded")
             positions = {value: i for i, value in enumerate(classes)}
             y = np.array([positions[value] for value in y])
-            columns = [f"embedding:class_{i}" for i in range(len(classes))]
-            predictions = [left[columns].to_numpy(), right[columns].to_numpy()]
+            predictions = [table[[f"{name}:class_{i}" for i in range(len(classes))]].to_numpy()
+                           for table, name in ((left, columns[0]), (right, columns[1]))]
         value, lo, hi = difference(*[{"kind": kind, "target": y, "prediction": p} for p in predictions], metric)
         results.append({"first": a["model"]+" / "+a["variant"],
                         "second": b["model"]+" / "+b["variant"], "metric": metric,

@@ -106,14 +106,13 @@ def main():
     args = parser.parse_args()
     if args.model == BASELINE:
         bundle, results, rows, names = baseline_only(args)
-        save(args, bundle, "residual", rows, extra={"baseline_features": names},
-             artifacts={"predictions.tsv": predictions(bundle, results)})
-        return
-    bundle, results, names = evaluate(load(args))
+    else:
+        bundle, results, names = evaluate(load(args))
+        rows = rows_for(args, bundle, results)
     classes = None
     if bundle["info"]["task_type"] != "Regression":
         classes = np.unique(bundle["tables"]["train"][bundle["info"]["label_col"]]).tolist()
-    save(args, bundle, "residual", rows_for(args, bundle, results),
+    save(args, bundle, "residual", rows,
          extra={"baseline_features": names, "prediction_classes": classes},
          artifacts={"predictions.tsv": predictions(bundle, results)})
 

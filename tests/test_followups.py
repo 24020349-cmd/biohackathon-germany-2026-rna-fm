@@ -13,7 +13,7 @@ import numpy as np
 import pandas as pd
 
 from diagnostics.common import identity, labelled, run_folder_name
-from diagnostics.compare import read_runs
+from diagnostics.compare import prediction_column, read_runs
 from diagnostics.groups import holdout
 from shared.probe import COLUMNS
 from shared.report import join_results
@@ -159,6 +159,12 @@ class CompareTests(unittest.TestCase):
             self.write_run(Path(work) / "run", run, rows)
             frame, _ = read_runs([Path(work) / "run"])
             self.assertEqual(len(frame), 2)
+
+    def test_baseline_alone_predictions_are_read(self):
+        model = pd.DataFrame(columns=["id", "label", "embedding", "qc_features", "joint"])
+        alone = pd.DataFrame(columns=["id", "label", "qc_features:class_0", "qc_features:class_1"])
+        self.assertEqual(prediction_column(model), "embedding")
+        self.assertEqual(prediction_column(alone), "qc_features")
 
     def test_different_test_splits_of_one_dataset_are_refused(self):
         run = {"diagnostic": "residual", "model": "m", "variant": "v", "collection": "c",
