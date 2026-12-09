@@ -17,7 +17,7 @@ package = false
 
 [tool.uv.sources]
 torch = { index = "pytorch-cu126" }
-adapter-base = { path = "../../adapter_base", editable = true }
+adapter-base = { path = "../_adapter_base", editable = true }
 
 [[tool.uv.index]]
 name = "pytorch-cu126"

@@ -4,7 +4,7 @@ One folder per model. An adapter is the only place that knows about its model:
 the alphabet (U or T), the context length, tokenization, and how tokens map back
 to nucleotides. It runs in its own environment, reads sequences from a file and
 writes their embeddings to a file. It imports nothing from this repository except
-[`adapter_base`](../adapter_base/README.md), the shared code for reading the
+[`adapter_base`](_adapter_base/README.md), the shared code for reading the
 input and writing the output, which uv installs into each model's environment. The
 embedding runner in [`shared/`](../shared/) writes that input file from
 `load_dataset`, starts the adapter, and puts its output in the
@@ -19,7 +19,7 @@ with underscores (`rinalmo`, `rna_fm`), and fill in:
 | `README.md` | The model card: source, weight license, input requirements, variants |
 | `model.yaml` | The variants and the training data, for code to read. [`schemas/model.schema.json`](../schemas/model.schema.json) gives the fields |
 | `pyproject.toml` | The model's environment |
-| `adapter.py` | The adapter: a subclass of `BaseAdapter` from [`adapter_base`](../adapter_base/README.md) |
+| `adapter.py` | The adapter: a subclass of `BaseAdapter` from [`adapter_base`](_adapter_base/README.md) |
 | `uv.lock` | The exact package versions. uv writes it; commit it, so that every machine runs the same environment |
 
 - **Weight license**: the README states the license of the original weights.

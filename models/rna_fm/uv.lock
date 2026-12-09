@@ -15,7 +15,7 @@ resolution-markers = [
 [[package]]
 name = "adapter-base"
 version = "0.1.0"
-source = { editable = "../../adapter_base" }
+source = { editable = "../_adapter_base" }
 dependencies = [
     { name = "numpy" },
     { name = "pandas" },
@@ -846,7 +846,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "adapter-base", editable = "../../adapter_base" },
+    { name = "adapter-base", editable = "../_adapter_base" },
     { name = "huggingface-hub" },
     { name = "numpy", specifier = ">=2" },
     { name = "pandas" },

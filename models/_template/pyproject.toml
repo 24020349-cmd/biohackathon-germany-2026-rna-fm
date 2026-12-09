@@ -11,4 +11,4 @@ dependencies = [
 package = false
 
 [tool.uv.sources]
-adapter-base = { path = "../../adapter_base", editable = true }
+adapter-base = { path = "../_adapter_base", editable = true }
