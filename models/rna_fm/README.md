@@ -33,7 +33,7 @@ size), including loading the model:
 - On CPU: about 10 s and a peak of about 2.2 GB of RAM (measured with `/usr/bin/time -v` on a 28-core VM).
 - On a T4 GPU (Colab): about 7 s and a peak of about 2.6 GB of GPU memory (measured with `nvidia-smi`, so it includes CUDA's own overhead).
 
-`RNA_FM_BATCH_SIZE` (default 8) sets how many sequences run at once. On the T4, embedding 256 sequences of 1022 nt took about 28 s at batch size 8 (peak 2.6 GB) and 31 s at batch size 32 (peak 8.7 GB), so a larger batch does not speed up long sequences.
+`ADAPTER_BATCH_SIZE` (default 8 for RNA-FM) sets how many sequences run at once. On the T4, embedding 256 sequences of 1022 nt took about 28 s at batch size 8 (peak 2.6 GB) and 31 s at batch size 32 (peak 8.7 GB), so a larger batch does not speed up long sequences.
 
 
 ## Embeddings

@@ -20,6 +20,10 @@ class BaseAdapter(ABC):
         self.device = os.environ.get("ADAPTER_DEVICE")  # optional, e.g. not needed for k-mers
         # The layers to return, e.g. "12" or "6,12"; -1 means the last layer. 
         self.layers = [int(x) for x in os.environ.get("ADAPTER_LAYERS", "-1").split(",")] 
+        # How many sequences to embed at once; None means the model's own default.
+        adapter_batch_size = os.environ.get("ADAPTER_BATCH_SIZE")
+        self.adapter_batch_size = int(adapter_batch_size) if adapter_batch_size else None
+
 
         self.df = None          # the input table (columns id and sequence), set by load_data()
         self.embeddings = None  # one array per sequence, set by embed_data()

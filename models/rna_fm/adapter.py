@@ -4,12 +4,11 @@ Everything specific to this model happens here and nowhere else: converting U/T
 to the model's alphabet, handling sequences longer than its context window
 (truncation or chunking), tokenization, and mapping tokens back to nucleotides.
 
-The adapter runs in this folder's environment and imports nothing from the rest
-of the repository. It reads the sequences in ADAPTER_INPUT and writes
+The adapter runs in this folder's environment. It subclasses BaseAdapter from
+adapter_base, which reads the sequences in ADAPTER_INPUT and writes
 embeddings.npz to ADAPTER_OUT, as the contract in models/README.md says.
 """
 import argparse
-import os
 import sys
 
 import fm
@@ -22,7 +21,7 @@ from adapter_base import BaseAdapter
 
 class RnaFm(BaseAdapter):
     def __init__(self):
-        super().__init__()  # reads ADAPTER_VARIANT, ADAPTER_LEVEL and ADAPTER_DEVICE
+        super().__init__()  # reads the ADAPTER_* settings into self.variant, self.level, self.device, self.layers and self.batch_size
 
         if self.level not in ["sequence", "nucleotide"]:
             sys.exit(f"Level {self.level} is not supported: Only sequence and nucleotide")
@@ -82,12 +81,12 @@ class RnaFm(BaseAdapter):
 
         batch_converter = alphabet.get_batch_converter()
 
-        # 2. Embed the sequences in small batches
-        batch_size = int(os.environ.get("RNA_FM_BATCH_SIZE", "8"))
+        # 2. Embed the sequences in small batches (ADAPTER_BATCH_SIZE, default 8)
+        adapter_batch_size = self.adapter_batch_size or 8
         per_sequence = []  # per sequence: its mean (640,) or its nucleotide rows (L, 640)
 
-        for start in range(0, len(sequences), batch_size):
-            batch = sequences[start : start + batch_size]
+        for start in range(0, len(sequences), adapter_batch_size):
+            batch = sequences[start : start + adapter_batch_size]
             data = [(str(i), seq) for i, seq in enumerate(batch)]
             _, _, tokens = batch_converter(data)
             tokens = tokens.to(self.device)
@@ -107,4 +106,4 @@ class RnaFm(BaseAdapter):
 
 
 if __name__ == "__main__":
-    RnaFm().run()              
+    RnaFm().run()
