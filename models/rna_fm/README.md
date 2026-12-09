@@ -33,13 +33,17 @@ size), including loading the model:
 - On CPU: about 10 s and a peak of about 2.2 GB of RAM (measured with `/usr/bin/time -v` on a 28-core VM).
 - On a T4 GPU (Colab): about 7 s and a peak of about 2.6 GB of GPU memory (measured with `nvidia-smi`, so it includes CUDA's own overhead).
 
-`RNA_FM_BATCH_SIZE` (default 8) sets how many sequences run at once. On the T4, embedding 256 sequences of 1022 nt took about 28 s at batch size 8 (peak 2.6 GB) and 31 s at batch size 32 (peak 8.7 GB), so a larger batch does not speed up long sequences.
+`ADAPTER_BATCH_SIZE` (default 8 for RNA-FM) sets how many sequences run at once. On the T4, embedding 256 sequences of 1022 nt took about 28 s at batch size 8 (peak 2.6 GB) and 31 s at batch size 32 (peak 8.7 GB), so a larger batch does not speed up long sequences.
 
 
 ## Embeddings
 
 - **default**: available at `sequence` and `nucleotide` level.
-  - Layer: the last transformer layer (12 of 12), 640 dimensions.
+  - Layer: the last transformer layer (12 of 12), 640 dimensions, unless
+    `ADAPTER_LAYERS` picks another. Layer 0 is the input embeddings (before any
+    transformer block), layers 1 to 12 are the outputs of transformer blocks 1
+    to 12, and negative numbers count from the end (-1 = 12, the default). The
+    adapter takes one layer at a time and stops for a layer outside 0 to 12.
   - Special tokens: the authors' batch converter adds `[CLS]` at the start and
     `[EOS]` at the end, and pads shorter sequences in a batch. The adapter
     drops all three, keeping only the nucleotide positions.
