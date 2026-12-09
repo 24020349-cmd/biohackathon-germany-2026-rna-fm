@@ -12,11 +12,6 @@ import sys
 
 from adapter_base import BaseAdapter
 
-# BaseAdapter reads these two variables of the contract (models/README.md);
-# check_structure looks for them in adapter.py.
-_CONTRACT = ("ADAPTER_INPUT", "ADAPTER_OUT")
-
-
 class <ModelName>(BaseAdapter):
     def __init__(self):
         super().__init__()  # reads the ADAPTER_* settings into self.variant, self.level, self.device, self.layers and self.adapter_batch_size
