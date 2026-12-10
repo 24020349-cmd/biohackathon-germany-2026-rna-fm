@@ -110,7 +110,7 @@ class CompletionTests(unittest.TestCase):
             self.assertEqual(set(result["tables"]), {"train", "val"})
 
     def test_orthrus_alias_rejects_documented_suspect_layer(self):
-        args = Namespace(model="orthrus_4track", checkpoint="x", layer="body_3", task="Regression")
+        args = Namespace(model="orthrus_4track", checkpoint="orthrus-4-track@1326c689", layer="body_3", task="Regression")
         with self.assertRaisesRegex(ValueError, "suspect Orthrus"):
             _demo(args)
 

@@ -33,7 +33,10 @@ root, each run in a new folder of its own named after its start time
 experiment (`--group`, `--held-out`, `--property-column`,
 `--cleaned-dataset`, `--max-rows` and so on) writes to
 `<dataset>+<options>/` instead, for example `vexseq_psi+group=exon,held_out=X/`,
-so each experiment keeps its own runs. `--out` sets the experiment folder by
+so each experiment keeps its own runs. Native nucleotide runs also include
+the selected sequence/label column, label format and ignored label value
+when non-default, so distinct targets remain visible in the default report.
+`--out` sets the experiment folder by
 hand; its runs get their own folders in it the same way. `python -m shared.report` joins all of them into
 `report/results.tsv` from the newest run of each experiment (`--all-runs`:
 from every run), and writes a row that several files repeat (the baseline

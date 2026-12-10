@@ -10,7 +10,7 @@ untrained counterparts. A demo is not evidence that one model wins generally.
 
 ## Environment and branch
 
-Develop in your fork on `wp3-diagnostics`. `origin` in Francesco's checkout is
+Develop in your fork on a new feature branch based on current `main`. `origin` in Francesco's checkout is
 the official repository; `fork` is his fork. Push explicitly to `fork`, never
 to the official main branch. Commits and pushes are left to the contributor.
 
@@ -502,7 +502,9 @@ uv run --extra visualization python -m diagnostics.suite "${common[@]}" --with-c
 
 Layers here are declared before scoring, not selected from a model's test
 curve. The Orthrus final normalized layer is used; documented suspect earlier
-layers are refused for both orthrus and orthrus_4track names. Check model-specific
+layers are refused for the documented trained checkpoint
+`orthrus-4-track@1326c689` (both model-name aliases), not for untrained controls
+or other revisions. Other revisions still require their own extraction checks. Check model-specific
 extraction, pretraining overlap and initialization limits before interpreting
 an architectural ranking. Only one random initialization per model is available.
 

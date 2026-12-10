@@ -15,6 +15,7 @@ from sklearn.model_selection import GroupShuffleSplit
 
 from diagnostics.common import arguments, labelled, load, save
 from diagnostics.residual import evaluate
+from shared.split_hash import split_hash
 from shared.probe import METRICS, resamples, score
 
 
@@ -79,7 +80,12 @@ def holdout(bundle, column, value):
         table["source_id"] = table["id"]
         table["id"] = [f"pooled:{i}" for i in rows]
         tables_out[split] = table
-    provenance = {**bundle["provenance"], "evaluation": "held_out_group",
+    hashes = {s: split_hash(t, seq_cols) for s, t in tables_out.items()}
+    provenance = {**bundle["provenance"],
+                  "source_split_hashes": bundle["provenance"].get("source_split_hashes",
+                      bundle["provenance"].get("original_split_hashes", {})),
+                  "original_split_hashes": hashes, "used_split_hashes": hashes,
+                  "evaluation": "held_out_group",
                   "group_column": column, "held_out": value,
                   "training_groups": sorted(set(groups[positions["train"]])),
                   "validation_groups": sorted(set(groups[positions["val"]]))}

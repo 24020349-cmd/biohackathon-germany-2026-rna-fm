@@ -73,3 +73,16 @@ review of PR #94; [USER_GUIDE.md](USER_GUIDE.md) describes the new behaviour.
   "at least two rows".
 - Still open (WP2): the structRFM adapter stops on sequences longer than
   512 nt instead of truncating or chunking (issue #7).
+
+## Local PR #118 review corrections (10 December 2026)
+
+On branch `wp3-followup-corrections`, based on PR #118 commit `04d4784`:
+
+- 90 unit tests passed in WSL, including six new regression tests for held-out
+  split identity, nucleotide experiment/report identity, baseline-only sampling
+  and the checkpoint-specific Orthrus safeguard.
+- `shared.check_structure` passed: three datasets and four models.
+- `shared.smoke_test` passed: k-mer AUROC 0.9305695665 and QC baseline
+  0.8439416503.
+- The large model/demo analyses above were not rerun for these corrections.
+  No model inference is required by the new regression checks.

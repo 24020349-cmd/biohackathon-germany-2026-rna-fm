@@ -129,7 +129,9 @@ float32 vectors and a bounded raw block. This is not a nucleotide loader.
 def _demo(args, splits=("train", "val", "test")):
     if not args.checkpoint or not args.task:
         raise ValueError("--demo-root requires --checkpoint and --task")
-    if args.model.lower().startswith("orthrus") and args.layer in {f"body_{i}" for i in range(1, 6)}:
+    if (args.model.lower().startswith("orthrus")
+            and args.checkpoint.startswith("orthrus-4-track@1326c689")
+            and args.layer in {f"body_{i}" for i in range(1, 6)}):
         raise ValueError("documented suspect Orthrus layer; choose a different representation")
     root = args.demo_root.resolve()
     with (root / "config.toml").open("rb") as f:
@@ -179,6 +181,22 @@ def _demo(args, splits=("train", "val", "test")):
                                   "splits": records}
 
 
+def sample_splits(tables, vectors, max_rows):
+    """Use the same deterministic row sample in every sequence input route.
+
+    Sample before filtering labels; leave the caller's full tables untouched.
+    """
+    if max_rows is not None and max_rows < 2:
+        raise ValueError("--max-rows must be at least 2")
+    tables, vectors = dict(tables), dict(vectors)
+    for split, rows in tables.items():
+        if max_rows is not None and len(rows) > max_rows:
+            selected = np.sort(np.random.default_rng(0).choice(len(rows), max_rows, replace=False))
+            tables[split] = rows.iloc[selected].reset_index(drop=True)
+            vectors[split] = vectors[split][selected]
+    return tables, vectors
+
+
 def load(args, *, splits=("train", "val", "test"), require_test=True):
     """Load complete splits once, optionally sample reproducibly for development."""
     started = start_record()
@@ -223,12 +241,9 @@ def load(args, *, splits=("train", "val", "test"), require_test=True):
         _validate(rows, vectors[split])
         dimensions.add(vectors[split].shape[1])
         original_hashes[split] = split_hash(rows, info["seq_col"])
-        if args.max_rows and len(rows) > args.max_rows:
-            selected = np.sort(np.random.default_rng(0).choice(len(rows), args.max_rows, replace=False))
-            tables[split] = rows.iloc[selected].reset_index(drop=True)
-            vectors[split] = vectors[split][selected]
     if len(dimensions) != 1:
         raise ValueError("embedding dimensions differ across splits")
+    tables, vectors = sample_splits(tables, vectors, args.max_rows)
     provenance.update(original_split_hashes=original_hashes, max_rows_per_split=args.max_rows)
     provenance["sampled"] = args.max_rows is not None
     provenance["used_split_hashes"] = {s: split_hash(t, info["seq_col"]) for s, t in tables.items()}
@@ -265,8 +280,10 @@ def representation_variant(args):
 def identity(args, bundle, diagnostic, target="label"):
     """The identifying columns of results.tsv. split_hash is the test split's as
     the dataset defines it, before rows without a label are dropped, so it
-    matches the dataset's own split_hash. A sampled run (--max-rows) keeps the
-    hash of its sample, so that compare never mixes it with a full run."""
+    matches the dataset's own split_hash. A held-out design refreshes these
+    hashes and keeps the source dataset hashes separately. A sampled run
+    (--max-rows) keeps the hash of its sample, so that compare never mixes
+    it with a full run."""
     provenance = bundle.get("provenance", {})
     test_hash = provenance.get("original_split_hashes", {}).get("test")
     if provenance.get("sampled") or test_hash is None:
@@ -300,6 +317,8 @@ def run_probe(kind, inputs, **options):
 RUN_OPTIONS = {
     "group": None, "held_out": None, "all_held_out": False,
     "property_column": [], "categorical_property": [],
+    "seq_col": None, "label_col": None, "label_format": "array", "ignore_label": None,
+    "min_size": 20,
     "cleaned_dataset": None, "cleaned_collection": None, "leaked_ids": None,
     "max_rows": None, "max_iter": 1000, "alphas": None, "colours": None,
     "max_points": 3000, "seed": 0, "sample_seed": 0, "neighbors": 15,

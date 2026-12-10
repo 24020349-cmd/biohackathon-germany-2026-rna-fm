@@ -126,12 +126,12 @@ On Windows, open your Ubuntu/WSL terminal. The Windows path `D:\wdir` is
 `/mnt/d/wdir` inside WSL. Run from the **main project's root**, not from a
 notebook directory or from inside `diagnostics/`.
 
-If the checkout already exists, use it. If you need a new checkout while this
-contribution is under review, clone the branch into an unused directory:
+If the checkout already exists, use it. For a new checkout, clone the main
+project into an unused directory:
 
 ```bash
-git clone --branch wp3-diagnostics \
-  https://github.com/FrancescoSantini/biohackathon-germany-2026-rna-fm.git \
+git clone \
+  https://github.com/genomic-benchmarks/biohackathon-germany-2026-rna-fm.git \
   /mnt/d/wdir/rna-fm-wp3-guide
 ```
 
@@ -150,8 +150,9 @@ pwd
 git branch --show-current
 ```
 
-`pwd` should show the main project folder. Before this PR is merged, its code
-is on `wp3-diagnostics`; a different branch may not contain the commands.
+`pwd` should show the main project folder. Check that the selected branch
+contains the diagnostics you intend to run. Our initial contribution is merged
+into `main`; follow-up features require a checkout that includes their PR.
 Do not switch branches over uncommitted work just to follow this guide.
 
 ### 2.2 Limit numerical threads and install the environment
@@ -588,7 +589,9 @@ uv run python -m diagnostics.residual qc_features <collection> <dataset>
 
 It writes the baseline's `score` rows and `predictions.tsv` (prediction
 columns named `qc_features`), and `compare` can pair it with any model's
-residual run on the same dataset.
+residual run on the same dataset. `--max-rows` uses the same deterministic
+per-split sample as model runs, before dropping missing labels; repeat the
+same option for both runs when comparing development samples.
 
 ## 8. Decode sequence properties and metadata
 
@@ -875,7 +878,9 @@ rows in this experiment. `run.json` lists training groups, validation groups,
 the held-out group and counts.
 
 Read those memberships, rather than assuming the original test split is still
-being used. The command needs at least two rows in the held-out group and at
+being used. The experiment's split hashes identify the new memberships;
+`provenance.source_split_hashes` retains the source dataset identities.
+The command needs at least two rows in the held-out group and at
 least two other groups. A sequence that appears in more than one group is
 refused, because it could end up on both sides of the new split; a sequence
 repeated within one group is fine, since a whole group always goes to one side.
@@ -1504,7 +1509,7 @@ missing output caused by a failed command.
 |---|---|
 | `diagnostic` | Which analysis produced the row |
 | `collection`, `dataset` | Dataset identity |
-| `split_hash` | Identity of the ordered test split, as the dataset defines it (before rows without a label are dropped), so it matches the dataset's own `split_hash`. A `--max-rows` sample keeps the hash of its sample |
+| `split_hash` | Identity of the experiment's ordered test split, before missing-label filtering. Ordinary runs use the dataset split; held-out designs use their new membership and preserve source hashes separately. A `--max-rows` run identifies its sample |
 | `model`, `variant` | Model/control identity and native variant or teaching checkpoint/layer combination |
 | `target` | Biological label, derived property or a named held-out case |
 | `quantity` | Absolute score, gain, gap or another documented comparison |

@@ -9,9 +9,9 @@ it on.
 
 - [ ] **Formats for per-nucleotide labels and attention maps** (#102, #95).
   Until they are agreed, the structure analyses (`structure`, `maps`,
-  `archive`) work on the teaching files only, and nobody can contribute a
-  per-nucleotide dataset or an adapter with attention maps that the
-  framework reads. Once agreed: Parquet/list labels in `shared/build.py`,
+  `archive`) work on the teaching files only. The native `nucleotide` command
+  supports a provisional label convention, but an agreed end-to-end contribution
+  format for nucleotide datasets and adapter-produced maps is still missing. Once agreed: Parquet/list labels in `shared/build.py`,
   and a map level in the adapter contract (`models/README.md`).
 - [ ] **What each WP3 diagnostic needs from WP1 and WP2** (#102, #95):
   labels, splits, group columns, cleaned counterparts and similarity hits from
@@ -31,3 +31,16 @@ it on.
   have provisional names. Decide whether both are needed and name them
   clearly; see "Two different local window controls" in
   [USER_GUIDE.md](USER_GUIDE.md).
+
+## Implemented on `wp3-followup-corrections`
+
+- [x] Refresh experiment split hashes after held-out repartitioning; keep
+  source dataset hashes separately.
+- [x] Separate native nucleotide experiments by selected sequence/label
+  column, label format and ignored label value. Keep distinct targets in the
+  default report. Group reporting also distinguishes non-default minimum size.
+- [x] Apply the same deterministic `--max-rows` sampling to baseline-only and
+  embedding runs, with full-source and sampled-input provenance.
+- [x] Replace documentation references to the retired `wp3-diagnostics` branch.
+- [x] Scope the Orthrus intermediate-layer refusal to the documented trained
+  checkpoint; keep untrained controls and other revisions accessible.

@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 
 from diagnostics.common import (arguments, identity, labelled, load, probe_inputs, run_probe,
-                                save, start_record)
+                                sample_splits, save, start_record)
 from shared.probe import LABEL_KINDS, difference, result_rows
 from shared.qc_features import feature_names, qc_features
 from shared.split_hash import split_hash
@@ -87,11 +87,15 @@ def baseline_only(args):
     tables = {s: load_dataset(args.collection, args.dataset, s)
               for s in ("train", "val", "test") if s in info["splits"]}
     hashes = {s: split_hash(t, seq_cols) for s, t in tables.items()}
-    bundle = labelled({"tables": tables, "info": info,
-                       "vectors": {s: np.zeros((len(t), 0)) for s, t in tables.items()},
+    vectors = {s: np.zeros((len(t), 0)) for s, t in tables.items()}
+    tables, vectors = sample_splits(tables, vectors, args.max_rows)
+    used_hashes = {s: split_hash(t, seq_cols) for s, t in tables.items()}
+    bundle = labelled({"tables": tables, "info": info, "vectors": vectors,
                        "provenance": {"source": "dataset_splits_only",
-                                      "original_split_hashes": hashes, "sampled": False,
-                                      "used_split_hashes": hashes,
+                                      "original_split_hashes": hashes,
+                                      "max_rows_per_split": args.max_rows,
+                                      "sampled": args.max_rows is not None,
+                                      "used_split_hashes": used_hashes,
                                       "task_type": info["task_type"]}, **started})
     features = qc_features(bundle["tables"], seq_cols)
     result = run_probe(LABEL_KINDS[info["task_type"]], probe_inputs(bundle, features),
