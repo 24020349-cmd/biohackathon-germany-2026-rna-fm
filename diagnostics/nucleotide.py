@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 
 from diagnostics.common import arguments, save, start_record
-from shared.cache import entry_path, load_nucleotide_embeddings
+from shared.cache import entry_path, load_nucleotide_embeddings, resolve_layer
 from shared.data import get_dataset_info
 from shared.grouped_probe import grouped_probe
 from shared.nucleotide_labels import flatten_labels
@@ -53,7 +53,9 @@ def load_native(args):
         decoded[split] = {k: a[mask] for k, a in target.items() if k != "labelled"}
         inputs[split] = (vectors[mask], target["target"][mask], target["rna"][mask])
         hashes[split] = split_hash(rows, columns)
-        folder = entry_path(args.model, args.variant, "nucleotide", args.collection, args.dataset,
+        folder = entry_path(args.model, args.variant, "nucleotide",
+                            resolve_layer(args.model, args.variant, -1),
+                            args.collection, args.dataset,
                             info["major_version"], split, selected_col)
         records[split] = json.loads((folder/"run.json").read_text(encoding="utf-8"))
     kind = "continuous"

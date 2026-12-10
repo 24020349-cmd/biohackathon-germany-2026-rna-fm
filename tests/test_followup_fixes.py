@@ -171,11 +171,17 @@ class AdapterDtypes(unittest.TestCase):
 
 class StructRFMLetters(unittest.TestCase):
     def test_unknown_letters_become_n(self):
+        # The adapter imports torch and adapter_base, which live in its own
+        # environment, so take only clean_sequence from its source.
+        import ast
+        import re
         path = Path(__file__).resolve().parents[1]/'models/structrfm/adapter.py'
-        spec = importlib.util.spec_from_file_location('structrfm_test', path)
-        adapter = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(adapter)
-        self.assertEqual(adapter.clean_sequence('acgtXn-U'), 'ACGUNNNU')
+        tree = ast.parse(path.read_text())
+        function = next(node for node in tree.body
+                        if isinstance(node, ast.FunctionDef) and node.name == 'clean_sequence')
+        namespace = {'re': re}
+        exec(compile(ast.Module([function], []), str(path), 'exec'), namespace)
+        self.assertEqual(namespace['clean_sequence']('acgtXn-U'), 'ACGUNNNU')
 
 
 if __name__ == '__main__':

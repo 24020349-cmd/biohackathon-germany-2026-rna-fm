@@ -201,13 +201,15 @@ def load(args, *, splits=("train", "val", "test"), require_test=True):
             if split in info["splits"]:
                 tables[split], vectors[split] = load_embeddings(
                     args.model, args.variant, args.collection, args.dataset, split)
-                from shared.cache import entry_path
+                from shared.cache import entry_path, resolve_layer
                 columns = info["seq_col"]
                 columns = [columns] if isinstance(columns, str) else columns
                 records[split] = {}
                 for column in columns:
-                    folder = entry_path(args.model, args.variant, "sequence", args.collection,
-                                        args.dataset, info["major_version"], split, column)
+                    folder = entry_path(args.model, args.variant, "sequence",
+                                        resolve_layer(args.model, args.variant, -1),
+                                        args.collection, args.dataset,
+                                        info["major_version"], split, column)
                     records[split][column] = json.loads((folder / "run.json").read_text())
         provenance = {"source": "project_cache", "source_runs": records}
     required = {"train", "test"} if require_test else {"train", "val"}
