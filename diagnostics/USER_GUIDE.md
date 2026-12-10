@@ -554,6 +554,17 @@ crossing zero does not establish a clear difference. A negative embedding
 gain does not exclude complementary information: inspect `gain_joint` too.
 No gain identifies a biological mechanism by itself.
 
+With native inputs, the baseline can also run alone, without any embeddings,
+for example to have its score before any model is embedded:
+
+```bash
+uv run python -m diagnostics.residual qc_features <collection> <dataset>
+```
+
+It writes the baseline's `score` rows and `predictions.tsv` (prediction
+columns named `qc_features`), and `compare` can pair it with any model's
+residual run on the same dataset.
+
 ## 8. Decode sequence properties and metadata
 
 **Question:** which properties are accessible to a small predictor reading
@@ -647,6 +658,15 @@ controls/
   summary/
 ```
 
+Each of these folders holds one folder per run, named after its start time,
+and `latest`, which points at the newest run (section 21.5). Running the suite
+again adds new runs; it never replaces the earlier ones.
+
+`--with-controls` adds the untrained twin from the checkpoint folder
+`random-seed0` and the k-mer control `kmer k1-4 kmer`. If the teaching files
+name them differently, set `--untrained-checkpoint <folder>` and
+`--kmer-control <model> <checkpoint> <layer>`.
+
 Each representation receives residual and standard property analyses.
 `summary/comparison.tsv` collects scalar results; `paired.tsv` contains
 embedding-score differences on matched test rows; `scores.png` separates
@@ -693,7 +713,11 @@ uv run --extra visualization python -m diagnostics.compare \
 ```
 
 Without `--metric`, compare uses the primary metric of the runs' task: AUROC
-for binary/multiclass targets, Spearman for regression.
+for binary/multiclass targets, Spearman for regression. It prints the metric
+it chose, and says when it skips the paired comparison or the score plot
+because the metric doesn't fit the runs. Each folder given may be an
+experiment folder, as above (compare reads its newest run), or one run's own
+folder. Debiasing runs, which hold rows of two datasets, are accepted.
 Paired predictions require identical ordered test IDs/targets and compatible
 recorded input splits. A development run and a full run are not a paired
 comparison. Do not combine different datasets into one model ranking.
@@ -755,7 +779,7 @@ uv run python -m diagnostics.stability \
   --k 15 --out "$results_root/mrl/layout-stability"
 ```
 
-Read `layout-stability/stability.tsv`. Mean neighbour overlap is the fraction
+Read `layout-stability/latest/stability.tsv`. Mean neighbour overlap is the fraction
 of neighbours preserved between layouts; sampled-distance Spearman measures
 agreement in distance ranking. Larger values mean greater agreement by these
 definitions, not stronger biological validity. Rigid rotations/reflections
@@ -804,7 +828,8 @@ uv run --extra visualization python -m diagnostics.group_gains \
   --min-size 20 --out "$results_root/isoform/group-gains"
 ```
 
-This reads saved predictions and fits nothing. `group_gains.tsv` and
+Give the experiment folder, as above (the newest run is read), or one run's
+own folder. This reads saved predictions and fits nothing. `group_gains.tsv` and
 `gains.png` compare embedding/joint predictions with the QC baseline using
 paired draws within each group. The input must be a single subgroup/held-out
 experiment, not the concatenated output of `--all-held-out`. Classifier
@@ -825,9 +850,21 @@ rows in this experiment. `run.json` lists training groups, validation groups,
 the held-out group and counts.
 
 Read those memberships, rather than assuming the original test split is still
-being used. The command needs at least three groups and refuses duplicate full
-sequences in the pool. Compare this with ordinary subgroup performance as a
-different generalization experiment, not as a paired score change.
+being used. The command needs at least two rows in the held-out group and at
+least two other groups. A sequence that appears in more than one group is
+refused, because it could end up on both sides of the new split; a sequence
+repeated within one group is fine, since a whole group always goes to one side.
+For classification, every class must be on both the training and the
+validation side, or the probe can't choose its regularisation: the command
+draws the validation groups again (with fixed seeds, so the split is
+reproducible) until it is, and refuses with a clear message if no split can
+manage it, for example when one class lives in a single remaining group.
+Compare this with ordinary subgroup performance as a different generalization
+experiment, not as a paired score change.
+
+With native inputs and no `--out`, each held-out group gets its own experiment
+folder, `<dataset>+group=library,held_out=Simple/`, so the runs for different
+groups are kept apart.
 
 ### 11.4 Repeat every library holdout
 
@@ -851,8 +888,10 @@ These runs repeat fitting and may take much longer. `experiments.tsv` and
 the run record identify successful/failed cases and group memberships;
 `groups.tsv`/`predictions.tsv` collect the outputs. A run with no successful
 case fails. Standard targets include `label|held_out:GROUP` to distinguish
-the fitted experiments. Intervals are pointwise exploratory intervals, not
-simultaneous guarantees across all groups.
+the fitted experiments. A group the command can't hold out (one with a
+single row, say) is recorded as failed with its reason, and the sweep carries
+on. Intervals are pointwise exploratory intervals, not simultaneous
+guarantees across all groups.
 
 ## 12. Compare an original dataset with a matched counterpart
 
@@ -875,6 +914,8 @@ two datasets. `results.tsv` retains their scores and reports `gap`/`gap_joint`:
 original score minus cleaned score. Different test populations are resampled
 independently. `run.json` retains the cleaned dataset's provenance too.
 `--cleaned-collection` can name a different collection when required.
+`compare` accepts debiasing runs: their two test splits belong to two
+datasets.
 
 A large gap shows sensitivity to this dataset change. It does not prove a
 particular shortcut caused the original performance: matching can also change
@@ -888,7 +929,9 @@ files and historical split hashes. If those are unavailable, leave this
 analysis pending. No similarity result is not a result of "no leakage".
 
 The supported positional names are `seq_N_test` and `seq_N_train`, with
-zero-based row positions. The converter requires aligned sequence strings and
+zero-based row positions. This is what `gb-qc evaluate-splits` writes in
+`mmseqs/mmseqs2_search_result.tsv` (checked with gb-qc and MMseqs2 on a test
+set with planted copies of training rows: test row 20 matched `seq_0_train`). The converter requires aligned sequence strings and
 checks them, including orientation. It does not guess another naming scheme.
 
 ### 13.1 Identify the report inputs
@@ -990,7 +1033,9 @@ uv run python -m diagnostics.leakage "${mrl_args[@]}" \
   --out "$results_root/leakage/teaching-mrl"
 ```
 
-Run only the form whose full test input matches the mapping. A mask from
+`--leaked-ids` and `--mapping-run` may name the files in the mapping's
+experiment folder, as above: they are read from its newest run. Run only the
+form whose full test input matches the mapping. A mask from
 another dataset or input order is rejected. `--max-rows` is not allowed.
 
 The diagnostic fits each predictor once, then evaluates the full test set
@@ -1075,6 +1120,11 @@ in advance, add `--candidate-layers body_12` and/or
 `--candidate-units 0 1 2`, with a separate output directory. Do not choose those
 candidates after seeing which TS scores are highest.
 
+Layer names are compared as text, so `--layer 3` and `--candidate-layers 3`
+also match map files that store their layer names as numbers. Head selection
+has been run on RNA-FM, structRFM (12 layers × 12 heads) and RibonanzaNet
+(9 layers × 8 heads); it reads the layer and head counts from the files.
+
 ### 16.3 Read map outputs
 
 | File | Meaning |
@@ -1136,7 +1186,8 @@ An interval crossing zero leaves the direction uncertain by this procedure.
 ### 17.2 Resume unfinished stages manually
 
 The suite has no automatic resume switch. If interrupted after a completed
-stage, inspect which output folders actually contain a completed `run.json`.
+stage, inspect which output folders actually contain a completed run: a
+time-stamped folder with `run.json` in it (an interrupted run leaves none).
 Keep the same declared inputs/settings. For example, if representation 00 is
 complete and the untrained model remains:
 
@@ -1336,6 +1387,33 @@ split selects alpha. RNA IDs must not overlap between splits. A grouped CV
 fold missing a required class is refused; supply a suitable RNA-disjoint
 validation split rather than falling back to random nucleotide folds.
 
+### 19.5 Use a real model and compare it with the control
+
+The same native route works with any adapter that writes per-nucleotide
+embeddings, for example structRFM. Its embeddings need a GPU; on a cluster,
+run the first command as a GPU job (structRFM took under a minute on one GPU
+for the 110 PDB RNAs):
+
+```bash
+uv run python -m shared.embed structrfm wp3-local-demo pdb_paired \
+  --variant default --level nucleotide --device cuda
+
+uv run python -m diagnostics.nucleotide structrfm wp3-local-demo pdb_paired \
+  --out "$results_root/pdb/native-structrfm"
+
+uv run python -m diagnostics.structure_compare \
+  "$results_root/pdb/native-structrfm" \
+  "$results_root/pdb/native-manual-steps" \
+  --out "$results_root/pdb/native-structrfm-vs-local"
+```
+
+`structure_compare` pairs the two runs on the same test nucleotides and
+resamples whole RNAs, so the interval of the difference is the one to read,
+not the overlap of the two runs' own intervals. It refuses runs that differ in
+test nucleotides, targets, label columns or class codes. A few PDB sequences
+contain `X`; the structRFM adapter reads any letter outside A, C, G, U/T and N
+as N, so every nucleotide keeps its position.
+
 ## 20. Inspect regularization using validation data only
 
 **Question:** is the best validation score near a grid boundary, and how
@@ -1379,6 +1457,13 @@ do not become a fresh blind evaluation.
 
 ### 21.1 Files shared by the diagnostics
 
+Every run writes its files into a new folder of its own, named after its start
+time, inside the folder given with `--out` (or its default under
+`results/`): for example `$results_root/mrl/residual/20261209-181530/`.
+`latest` in the same folder points at the newest run, so
+`$results_root/mrl/residual/latest/results.tsv` always reads the newest
+result. Earlier runs stay as they are (section 21.5).
+
 Every diagnostic writes `results.tsv` and `run.json`. Commands without scalar
 scores, such as `describe` and `visualize`, may have header-only `results.tsv`;
 their useful outputs are the additional tables/figures. Some optional tables
@@ -1389,7 +1474,7 @@ missing output caused by a failed command.
 |---|---|
 | `diagnostic` | Which analysis produced the row |
 | `collection`, `dataset` | Dataset identity |
-| `split_hash` | Ordered test sequence-input identity used for the scalar result |
+| `split_hash` | Identity of the ordered test split, as the dataset defines it (before rows without a label are dropped), so it matches the dataset's own `split_hash`. A `--max-rows` sample keeps the hash of its sample |
 | `model`, `variant` | Model/control identity and native variant or teaching checkpoint/layer combination |
 | `target` | Biological label, derived property or a named held-out case |
 | `quantity` | Absolute score, gain, gap or another documented comparison |
@@ -1441,26 +1526,29 @@ an isolated GPU/model allocation or a promise for another machine. Use separate
 processes, or `/usr/bin/time -v` before a command, for isolated measurements.
 
 A saved historical run's provenance is not updated merely because the source
-code is later edited. Rerunning writes a new record. Keep the original record
-with a result you intend to cite.
+code is later edited. Rerunning writes a new run, in a folder of its own, next
+to the earlier one, which keeps its record.
 
 ### 21.3 Combine selected scalar results
 
 ```bash
 uv run python -m shared.report \
-  "$results_root/mrl/residual/results.tsv" \
-  "$results_root/mrl/decodability/results.tsv" \
+  "$results_root/mrl/residual/latest/results.tsv" \
+  "$results_root/mrl/decodability/latest/results.tsv" \
   --out "$results_root/report/results.tsv"
 ```
 
-This concatenates compatible scalar files. It does not refit, average,
-deduplicate or interpret them. Do not supply both a suite summary and all its
-child results unless duplicated rows are intended. Coordinate/group/prediction
-TSVs have different schemas and must not be passed to `shared.report`.
+This concatenates compatible scalar files. A path into an experiment folder,
+as above, is read from its newest run. It does not refit, average or interpret
+the rows; a row repeated exactly in several files (such as the `qc_features`
+baseline rows that every model's residual run carries) is written once, and
+the command says how many. Coordinate/group/prediction TSVs have different
+schemas and must not be passed to `shared.report`.
 
-Without explicit input paths, `shared.report` searches only the standard
-native results layout under `HACKATHON_DATA`. This guide's explicit `--out`
-folders are elsewhere; supply their scalar paths as above.
+Without explicit input paths, `shared.report` joins the newest run of every
+experiment in the standard native results layout under `HACKATHON_DATA`
+(`--all-runs`: every run). This guide's explicit `--out` folders are elsewhere;
+supply their scalar paths as above.
 
 ### 21.4 View and share results
 
@@ -1514,7 +1602,14 @@ For teaching sequence analyses:
 For native analyses, use registered task metadata and a real adapter's named
 variant instead. Build the actual cache with `shared.embed` if needed; a
 foundation-model adapter can require weights/compute that these lightweight
-examples do not. Consult its own model card before invoking it.
+examples do not (structRFM, for example, needs a GPU; on a cluster, run
+`shared.embed` as a GPU job). Consult its own model card before invoking it.
+`shared.embed` checks each adapter's output against the contract in
+`models/README.md` when it runs, including the array types (float32 vectors
+per sequence; float16 vectors and int64 offsets per nucleotide; IDs as a
+string array), and refuses a wrong output before it reaches the cache.
+Changing any of an adapter's files makes its cached embeddings stale: they
+are refused until `shared.embed` computes them again.
 
 The current teaching sequence reader needs train/test, with optional val;
 ordinary tuning specifically requires train/val. An `all`-only family dataset
@@ -1546,7 +1641,14 @@ notebook repository.
 | Missing `config.toml` | `--demo-root` must name the teaching root, not its `data/` folder or the main project |
 | Missing NPZ/NPY/run files | Check the exact model/checkpoint/dataset/split/layer against inventory and required packages |
 | Teaching task error | Supply the exact supported `--task` for sequence analyses; structural examples have their own route |
-| Stale native cache or ID/offset mismatch | Use the correct data root and real adapter; rebuild with `shared.embed`; do not edit validity hashes to silence the check |
+| Stale native cache or ID/offset mismatch (`the entry is stale: adapter_hash changed`) | The adapter's files changed since the embeddings were computed (any edit counts), or the data root is wrong. Run `shared.embed` again; do not edit validity hashes to silence the check |
+| `the adapter's ... array has dtype ...` or `id array is an object array` | The adapter breaks the output contract in `models/README.md`; fix the adapter (float32 per sequence, float16 + int64 offsets per nucleotide, string IDs) |
+| Where are my results? | In a new folder per run, named after its start time, inside the `--out` folder (or its default under `results/`); `latest` points at the newest. Section 21.1 |
+| `need at least two rows in the held-out group` | That group has fewer than two rows, so it can't be scored on its own; `--all-held-out` records it as failed and goes on |
+| `... sequences belong to more than one <column> group` | The same sequence is in two groups and could land on both sides of the held-out split; deduplicate or regroup first. Repeats within one group are fine |
+| `no split of the remaining groups ... keeps every class on both sides` | Too few groups per class for a classification holdout: some class has no group left for training or validation |
+| `documented suspect Orthrus layer` | Trained Orthrus `body_1` to `body_5` are known to hold broken values; choose `stem`, `body_6` or the untrained twin |
+| `no paired comparison` or `no score plot` from `compare` | The chosen `--metric` doesn't belong to the runs' task; omit `--metric` to use the task's primary metric |
 | Constant length skipped | Expected on fixed-length inputs; read `skipped_properties` in the run record |
 | Unknown metadata or unseen category | Inspect columns/categories; choose the right dataset or provide justified complete metadata |
 | Chosen alpha at grid boundary | Inspect recorded validation sensitivity; it is not automatically a failed run or a reason to tune on test |
@@ -1554,7 +1656,7 @@ notebook repository.
 | `Failed to hardlink` from uv | It normally falls back to copying; `export UV_LINK_MODE=copy` makes that choice explicit |
 | Slow fitting, high CPU | Set thread variables from section 2 before Python starts; inherited running processes need a restart for new environment values |
 | RAM exhaustion or `MemoryError` | Inspect array sizes; use sequence development sampling/capped ArchiveII where appropriate; do not confuse a plot-point cap with a loading cap |
-| Refused output directory | Choose a new analysis directory; do not point `--out` at inputs, repository roots or unrelated notes |
+| `refusing to write runs into unrelated directory` | `--out` names a folder that holds other things than runs of this analysis; choose a new folder. Runs are only added, never replaced |
 | Different paired-input hashes/IDs | Compare compatible runs; do not relabel or reorder files to force acceptance |
 | Wrong MMseqs ID format/alignment/hash | Obtain the exact supported report inputs and provenance; do not guess positions |
 | Empty scalar file | Some descriptive commands intentionally write no scalar scores; inspect their additional artifacts |
