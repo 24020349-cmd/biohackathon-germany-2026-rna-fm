@@ -7,17 +7,28 @@
 - Weights: https://huggingface.co/buetnlpbio/birna-bert (commit hash: 35bceaf6bae841d407d27e74e1ce2afe11f0bda6). The model's code (`bert_layers.py`, MosaicBERT with ALiBi) is in the same repository and pinned to the same commit.
 - Tokenizer: https://huggingface.co/buetnlpbio/birna-tokenizer (commit hash: ece995c534e2ac7c1cc9e74da3285502593d246a)
 
+These are the weights of the authors' Hugging Face collection (July 2024),
+which SPIRAL also uses. The authors' GitHub README
+(https://github.com/buetnlpbio/BiRNA-BERT) now points to a later checkpoint,
+`Lancelot53/birnabert-2ep` (March 2025, different weights), and suggests
+re-analysing results from earlier versions. The adapter doesn't use it.
+
 ## Weight license
 
-None stated: neither Hugging Face repository (weights or tokenizer) declares a
-license. Without one, no permission to reuse the weights is granted, for
-commercial or any other use, until the authors state a license.
+None stated for the weights: neither Hugging Face repository (weights or
+tokenizer) declares a license, nor does the GitHub repository. Without one, no
+permission to reuse the weights is granted, for commercial or any other use,
+until the authors state a license. The authors' code archive on Zenodo
+(https://zenodo.org/records/16878234, which holds no weights) is
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), which allows
+commercial use with attribution.
 
 ## Input requirements
 
 - Alphabet: A, C, G, T and N. The tokenizer's vocabulary has no U. The adapter
-  uppercases sequences and converts U to T. It stops with
-  an error for empty sequences.
+  uppercases sequences and converts U to T. It stops with an error for any
+  other letter, including the IUPAC ambiguity codes other than N (R, Y, K, …),
+  which the tokenizer would map to `[UNK]`, and for empty sequences.
 - Maximum length: none. The model uses ALiBi instead of position embeddings, so
   it has no fixed context; the adapter builds the ALiBi tensor for the longest
   input and neither truncates nor chunks. Memory grows with the square of the
@@ -29,8 +40,9 @@ commercial or any other use, until the authors state a license.
   The tokenizer adds `[CLS]` and `[SEP]`; the adapter drops both and the padding
   from the output.
 - Per-nucleotide output: yes, for both variants. `nuc`: token i is nucleotide i.
-  `default`: each nucleotide gets the vector of the BPE token that covers it,
-  from the tokenizer's character offsets.
+  `default`: a BPE token's vector maps back to every nucleotide it covers, found
+  from the tokenizer's character offsets, so the nucleotides of one token share
+  one vector.
 
 ## Environment
 
@@ -58,8 +70,12 @@ activations depend on the batch size and the longest sequence. The default
   - Sequence level: the mean of the BPE token vectors. The tokens are averaged
     as they are, so a token covering six nucleotides counts as much as one
     covering one.
-  - Nucleotide level: each nucleotide gets the vector of the BPE token that
-    covers it, so the nucleotides of one token share one vector.
+  - Nucleotide level: a BPE token's vector maps back to every nucleotide it
+    covers. The tokenizer's character offsets give each token's span: a token
+    covering nucleotides i to j gives its vector to each of them, so they share
+    one vector. For example, a token `GAAG` at positions 5 to 8 gives the same
+    vector to rows 5, 6, 7 and 8. The tokens cover every nucleotide exactly once,
+    in order; the adapter stops with an error if they don't.
   - Long sequences: not truncated.
   - Alphabet: the adapter converts U to T.
 - **nuc**: available at `sequence` and `nucleotide` level. The same weights,
@@ -69,4 +85,6 @@ activations depend on the batch size and the longest sequence. The default
   It gives every nucleotide its own vector instead of sharing one across a BPE
   token, at the cost of several times more tokens, and so more memory and time.
   - Sequence level: the mean of the nucleotide vectors.
-  - Nucleotide level: one vector per nucleotide; token i is nucleotide i.
+  - Nucleotide level: one vector per nucleotide. Each token covers exactly one
+    nucleotide, so token i's vector is nucleotide i's. The adapter stops with an
+    error if a sequence's token count differs from its length.

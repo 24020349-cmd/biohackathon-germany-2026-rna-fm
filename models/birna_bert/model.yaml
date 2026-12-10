@@ -12,14 +12,16 @@ variants:
       byte-pair encoding (BPE) tokenization of the sequence. Sequences are converted to T.
       Float16 on CUDA, float32 elsewhere. No truncation: the model uses ALiBi, which has
       no fixed context length. Sequence level: the mean of the BPE token vectors, without [CLS], [SEP]
-      and padding. Nucleotide level: each nucleotide gets the vector of the BPE token that covers it.
+      and padding. Nucleotide level: a BPE token's vector maps back to every nucleotide it covers (taken from
+      the tokenizer's character offsets): a token covering nucleotides i to j gives its vector to each of
+      them, so those nucleotides share one vector.
     num_layers: 12
   nuc:
     description: >-
       Same weights, layer, precision and length handling as default, but single-nucleotide tokenization:
       one token per nucleotide, which the authors offer for nucleotide-resolution embeddings. Sequence
       level: the mean of the nucleotide token vectors, without [CLS], [SEP] and padding. Nucleotide
-      level: one vector per nucleotide.
+      level: each token covers exactly one nucleotide.
     num_layers: 12
 
 # What the weights saw before this project used them.
