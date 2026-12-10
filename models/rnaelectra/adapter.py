@@ -1,94 +1,123 @@
-import csv
-import os
+"""Adapter for rnaelectra
+
+Everything specific to this model happens here and nowhere else: converting U/T
+to the model's alphabet, handling sequences longer than its 1024-nt context window
+via non-overlapping chunking, tokenization, and mapping tokens back to nucleotides.
+
+The adapter runs in this folder's environment. It subclasses BaseAdapter from
+adapter_base, which reads the sequences in ADAPTER_INPUT and writes
+embeddings.npz to ADAPTER_OUT, as the contract in models/README.md says.
+"""
+import sys
+
 import numpy as np
 import torch
 from transformers import AutoModel
 
+from adapter_base import BaseAdapter
+
 MODEL_ID = "FreakingPotato/RNAElectra"
 REVISION = "c3eb14b572e7"
-MAX_NT = 1024
+MAX_SEQ_TOKENS = 1023  # 1024 context window minus 1 leading [CLS] token
 
-# Exact manual vocabulary from FreakingPotato/RNAElectra vocab.json
-TOKEN_MAP = {"A": 11, "C": 12, "G": 13, "T": 14}
+# Character-level vocabulary matching FreakingPotato/RNAElectra tokenizer
+TOKEN_MAP = {
+    "A": 11,
+    "C": 12,
+    "G": 13,
+    "T": 14,
+    "N": 1,  # [UNK]
+}
 CLS_ID = 2
-UNK_ID = 1
+PAD_ID = 3
 
 
-def tokenize(seq: str) -> list[int]:
-    clean = seq.upper().replace("U", "T")
-    return [CLS_ID] + [TOKEN_MAP.get(ch, UNK_ID) for ch in clean]
+class RnaElectra(BaseAdapter):
+    def __init__(self):
+        super().__init__()
 
+        if self.level not in ["sequence", "nucleotide"]:
+            sys.exit(f"Level {self.level} is not supported: Only sequence and nucleotide")
 
-def embed_chunk(model, ids: list[int], layer_idx: int, device: str) -> np.ndarray:
-    input_ids = torch.tensor([ids], dtype=torch.long, device=device)
-    attn_mask = torch.ones_like(input_ids)
-    with torch.no_grad():
-        out = model(input_ids=input_ids, attention_mask=attn_mask, output_hidden_states=True)
-    # hidden_states[0] is token embeddings; 1..22 are the 22 ModernBERT encoder layers
-    hidden = out.hidden_states[layer_idx][0, 1:, :]  # strip [CLS] at index 0 -> (L_chunk, 512)
-    return hidden.cpu().numpy()
+        if self.variant != "default":
+            sys.exit(f"Unknown variant {self.variant}: only default")
 
+        if len(self.layers) != 1:
+            sys.exit(f"Layers {self.layers}: only one layer at a time is supported")
 
-def main():
-    in_path = os.environ["ADAPTER_INPUT"]
-    out_dir = os.environ["ADAPTER_OUT"]
-    variant = os.environ.get("ADAPTER_VARIANT", "default")
-    level = os.environ.get("ADAPTER_LEVEL", "sequence")
-    device = os.environ.get("ADAPTER_DEVICE", "cpu")
+        # RNAElectra has 22 ModernBERT transformer blocks:
+        # 0 = input embeddings, 1..22 = transformer layers (-1 resolves to 22).
+        layer = self.layers[0]
+        if layer < 0:
+            layer = 23 + layer
+        if not 0 <= layer <= 22:
+            sys.exit(f"Layer {self.layers[0]} doesn't exist: RNAElectra has layers 0 to 22 (or -23 to -1)")
+        self.layer = layer
 
-    layer_idx = -1 if variant == "default" else int(variant.split("_")[1])
+    def process_data(self):
+        self.df["sequence"] = self.df["sequence"].str.upper().str.replace("T", "U")
+        sequences = self.df["sequence"].tolist()
 
-    model = AutoModel.from_pretrained(MODEL_ID, revision=REVISION).to(device)
-    model.eval()
+        allowed = set("ACGUN")
+        letters = set("".join(sequences))
+        if not letters <= allowed:
+            sys.exit(f"Unknown letters {letters - allowed}: RNAElectra accepts only {''.join(sorted(allowed))}")
 
-    ids_list, seqs_list = [], []
-    with open(in_path, newline="") as f:
-        reader = csv.DictReader(f, delimiter="\t")
-        for row in reader:
-            ids_list.append(row["id"])
-            seqs_list.append(row["sequence"])
+        sequence_lengths = self.df["sequence"].str.len().to_numpy()
+        if sequence_lengths.min() == 0:
+            sys.exit("Empty sequences can't be embedded.")
 
-    id_arr = np.array(ids_list, dtype=str)
+    def _tokenize_chunk(self, seq_u: str) -> list[int]:
+        seq_t = seq_u.replace("U", "T")
+        return [CLS_ID] + [TOKEN_MAP[ch] for ch in seq_t]
 
-    if level == "sequence":
-        seq_vecs = []
-        for seq in seqs_list:
-            if len(seq) == 0:
-                seq_vecs.append(np.zeros(512, dtype=np.float32))
-                continue
-            toks = tokenize(seq[:MAX_NT])
-            nt_emb = embed_chunk(model, toks, layer_idx, device)
-            seq_vecs.append(nt_emb.mean(axis=0).astype(np.float32))
-        emb_arr = np.vstack(seq_vecs) if seq_vecs else np.zeros((0, 512), dtype=np.float32)
-        np.savez(os.path.join(out_dir, "embeddings.npz"), id=id_arr, embedding=emb_arr)
+    def embed_data(self):
+        sequences = self.df["sequence"].tolist()
+        model = AutoModel.from_pretrained(MODEL_ID, revision=REVISION)
+        model.eval()
+        model.to(self.device)
 
-    elif level == "nucleotide":
-        nt_chunks = []
-        offsets = [0]
-        for seq in seqs_list:
-            if len(seq) == 0:
-                offsets.append(offsets[-1])
-                continue
-            per_seq_vecs = []
-            for start in range(0, len(seq), MAX_NT):
-                subseq = seq[start : start + MAX_NT]
-                toks = tokenize(subseq)
-                per_seq_vecs.append(embed_chunk(model, toks, layer_idx, device))
-            full_nt = np.vstack(per_seq_vecs).astype(np.float16)
-            nt_chunks.append(full_nt)
-            offsets.append(offsets[-1] + full_nt.shape[0])
+        # Build non-overlapping chunks of <= 1023 nt so long transcripts are never truncated
+        chunks: list[str] = []
+        seq_chunk_spans: list[tuple[int, int]] = []
+        for seq in sequences:
+            start_idx = len(chunks)
+            for pos in range(0, len(seq), MAX_SEQ_TOKENS):
+                chunks.append(seq[pos : pos + MAX_SEQ_TOKENS])
+            seq_chunk_spans.append((start_idx, len(chunks)))
 
-        emb_arr = np.vstack(nt_chunks) if nt_chunks else np.zeros((0, 512), dtype=np.float16)
-        offset_arr = np.array(offsets, dtype=np.int64)
-        np.savez(
-            os.path.join(out_dir, "embeddings.npz"),
-            id=id_arr,
-            embedding=emb_arr,
-            offset=offset_arr,
-        )
-    else:
-        raise ValueError(f"Unsupported ADAPTER_LEVEL: {level}")
+        batch_size = self.adapter_batch_size or 8
+        chunk_nt_rows: list[np.ndarray] = []
+
+        for start in range(0, len(chunks), batch_size):
+            batch = chunks[start : start + batch_size]
+            token_lists = [self._tokenize_chunk(c) for c in batch]
+            max_len = max(len(t) for t in token_lists)
+
+            input_ids = torch.full((len(batch), max_len), PAD_ID, dtype=torch.long, device=self.device)
+            attention_mask = torch.zeros((len(batch), max_len), dtype=torch.long, device=self.device)
+            for i, ids in enumerate(token_lists):
+                input_ids[i, : len(ids)] = torch.tensor(ids, dtype=torch.long, device=self.device)
+                attention_mask[i, : len(ids)] = 1
+
+            with torch.no_grad():
+                outputs = model(input_ids=input_ids, attention_mask=attention_mask, output_hidden_states=True)
+
+            hidden = outputs.hidden_states[self.layer].cpu().numpy()
+            for i, c in enumerate(batch):
+                # Drop leading [CLS] token at index 0; no trailing [EOS] token in RNAElectra
+                chunk_nt_rows.append(hidden[i, 1 : len(c) + 1])
+
+        per_sequence = []
+        for c_start, c_end in seq_chunk_spans:
+            full_nt = np.concatenate(chunk_nt_rows[c_start:c_end], axis=0)
+            if self.level == "sequence":
+                per_sequence.append(full_nt.mean(axis=0).astype(np.float32))
+            else:
+                per_sequence.append(full_nt.astype(np.float16))
+
+        self.embeddings = per_sequence
 
 
 if __name__ == "__main__":
-    main()
+    RnaElectra().run()
