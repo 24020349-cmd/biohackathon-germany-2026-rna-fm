@@ -11,6 +11,21 @@ resolution-markers = [
 ]
 
 [[package]]
+name = "adapter-base"
+version = "0.1.0"
+source = { editable = "../_adapter_base" }
+dependencies = [
+    { name = "numpy" },
+    { name = "pandas" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "numpy", specifier = ">=2" },
+    { name = "pandas" },
+]
+
+[[package]]
 name = "annotated-doc"
 version = "0.0.7"
 source = { registry = "https://pypi.org/simple" }
@@ -784,6 +799,7 @@ name = "plantrna-fm"
 version = "0"
 source = { virtual = "." }
 dependencies = [
+    { name = "adapter-base" },
     { name = "numpy" },
     { name = "pandas" },
     { name = "torch" },
@@ -792,6 +808,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
+    { name = "adapter-base", editable = "../_adapter_base" },
     { name = "numpy" },
     { name = "pandas" },
     { name = "torch" },

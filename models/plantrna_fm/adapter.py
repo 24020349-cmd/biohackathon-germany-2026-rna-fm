@@ -1,13 +1,10 @@
-"""Adapter for PlantRNA-FM.
+"""PlantRNA-FM embeddings through the existing BaseAdapter contract.
 
-Everything specific to this model happens here and nowhere else: converting U/T
-to the model's alphabet, handling sequences longer than its context window
-(truncation or chunking), tokenization, and mapping tokens back to nucleotides.
-
-The adapter runs in this folder's environment and imports nothing from the rest
-of the repository. It reads the sequences in ADAPTER_INPUT and writes
-embeddings.npz to ADAPTER_OUT, as the contract in models/README.md says.
+The encoder, config and tokenizer are pinned. Model-specific processing converts
+U to T, preserves nucleotide positions and chunks long sequences. Shared
+BaseAdapter.run() controls the pipeline and its writer handles normal outputs.
 """
+import argparse
 import csv
 import os
 from pathlib import Path
@@ -17,198 +14,160 @@ import pandas as pd
 import torch
 from transformers import EsmConfig, EsmModel, EsmTokenizer
 
+from adapter_base import BaseAdapter
 
 MODEL_ID = "yangheng/PlantRNA-FM"
 REVISION = "5e7baf4e9d884f7a3ff7385b6a90dd2f63c7b1e5"
-MAX_NUCLEOTIDES = 1024  # 1026 tokens, including CLS and EOS.
+MAX_NUCLEOTIDES = 1024
+NUM_LAYERS = 12
+DIMENSIONS = 480
 
 
-def read_input() -> pd.DataFrame:
-    """Read ADAPTER_INPUT as TSV, preserving strings and input row order.
-    CSV parsing preserves IDs such as '001' and literal sequences such as 'NA'
-    without numeric or missing-value inference.
-    """
-    input_path = os.environ.get("ADAPTER_INPUT")
-    if not input_path:
-        raise ValueError("ADAPTER_INPUT must point to a TSV file")
+def resolve_layer(layer):
+    """0 is the embedding module output; -1 is transformer block 12."""
+    resolved = NUM_LAYERS + 1 + layer if layer < 0 else layer
+    if not 0 <= resolved <= NUM_LAYERS:
+        raise ValueError(f"Invalid layer {layer}: expected 0 to 12 (or -13 to -1)")
+    return resolved
 
-    rows = []
-    with open(input_path, mode="r", encoding="utf-8", newline="") as handle:
-        reader = csv.DictReader(handle, delimiter="\t", strict=True)
-        columns = reader.fieldnames
-        if columns is None or len(columns) != 2 or set(columns) != {"id", "sequence"}:
-            raise ValueError("ADAPTER_INPUT must have exactly the columns 'id' and 'sequence'")
-        for row in reader:
-            if None in row or any(value is None for value in row.values()):
-                raise ValueError(f"Invalid TSV record ending at line {reader.line_num}: expected two fields")
-            if not row["id"]:
-                raise ValueError(f"Empty id in TSV record ending at line {reader.line_num}")
-            rows.append(row)
 
-    return pd.DataFrame(rows, columns=["id", "sequence"], dtype=str)
+def normalize_sequence(sequence):
+    """Preserve length even for Unicode characters whose uppercase expands."""
+    return "".join(base.upper() if base in "ACGTUNacgtun" else "N" for base in sequence).replace("U", "T")
 
-def normalize_sequence(df: pd.DataFrame) -> pd.DataFrame:
-    """Return a copy with uppercase DNA sequences and unknown symbols as N.
-    Each input character produces exactly one output character. IDs, row order
-    and the original frame stay unchanged. Empty or non-string sequences are
-    rejected with their row ID.
-    """
-    if not {"id", "sequence"}.issubset(df.columns):
-        raise ValueError("Input must contain 'id' and 'sequence' columns")
 
-    normalized = []
-    for row_id, sequence in zip(df["id"], df["sequence"]):
-        if not isinstance(row_id, str) or not row_id:
-            raise ValueError(f"Expected a non-empty string id, got {row_id!r}")
-        if not isinstance(sequence, str):
-            raise TypeError(f"Sequence for id {row_id!r} must be a string, got {type(sequence).__name__}")
-        if not sequence:
-            raise ValueError(f"Empty sequence for id {row_id!r}")
-        normalized.append("".join(
-            base.upper() if base in "ACGTUNacgtun" else "N" for base in sequence
-        ).replace("U", "T"))
-
-    result = df.copy()
-    result["sequence"] = normalized
-    return result
-
-def load_model(device: str) -> tuple[EsmModel, EsmTokenizer]:
-    """Load the pinned encoder and tokenizer once, ready for inference.
-    The checkpoint stores integer dropout values that Transformers 5 expects
-    as floats. Only their numeric types are normalized; mask/token dropout
-    settings and weights are preserved.
-    """
-    config_dict, _ = EsmConfig.get_config_dict(MODEL_ID, revision=REVISION)
+def load_model(device):
+    raw, _ = EsmConfig.get_config_dict(MODEL_ID, revision=REVISION)
+    # The checkpoint's integer zero is rejected by Transformers 5 float fields.
     for field in ("hidden_dropout_prob", "attention_probs_dropout_prob"):
-        value = config_dict.get(field)
-        if type(value) is int:
-            config_dict[field] = float(value)
-    config = EsmConfig.from_dict(config_dict)
+        if type(raw.get(field)) is int:
+            raw[field] = float(raw[field])
+    config = EsmConfig.from_dict(raw)
     tokenizer = EsmTokenizer.from_pretrained(MODEL_ID, revision=REVISION)
-    model = EsmModel.from_pretrained(
+    model, loading = EsmModel.from_pretrained(
         MODEL_ID, revision=REVISION, config=config, add_pooling_layer=False,
+        output_loading_info=True,
     )
-    model.to(device=device, dtype=torch.float32).eval()
-    return model, tokenizer
+    failures = {key: value for key, value in loading.items()
+                if key in {"missing_keys", "mismatched_keys", "error_msgs"} and value}
+    if failures:
+        raise ValueError(f"Checkpoint did not fully load the encoder: {failures}")
+    return model.to(device=device, dtype=torch.float32).eval(), tokenizer
 
 
-def embed_chunk(
-    sequence: str, model: EsmModel, tokenizer: EsmTokenizer,
-) -> np.ndarray:
-    """Embed one normalized chunk as (nucleotides, dimensions), float32.
-    No truncation: special tokens are removed using the tokenizer's mask,
-    and the remaining number of tokens must match the input length.
-    """
-    if not 0 < len(sequence) <= MAX_NUCLEOTIDES:
-        raise ValueError(f"A chunk must contain 1 to {MAX_NUCLEOTIDES} nucleotides")
-    if set(sequence) - set("ACGTN"):
-        raise ValueError("embed_chunk expects a normalized A/C/G/T/N sequence")
+class PlantRnaFm(BaseAdapter):
+    def __init__(self):
+        super().__init__()
+        if self.variant != "default":
+            raise ValueError(f"Unknown variant {self.variant!r}: only default")
+        if self.level not in {"sequence", "nucleotide"}:
+            raise ValueError(f"Unsupported embedding level: {self.level!r}")
+        if len(self.layers) != 1:
+            raise ValueError("Only one embedding layer per run is supported")
+        self.layer = resolve_layer(self.layers[0])
+        if self.adapter_batch_size is not None and self.adapter_batch_size < 1:
+            raise ValueError("ADAPTER_BATCH_SIZE must be positive")
+        self.adapter_batch_size = self.adapter_batch_size or 1
+        self.device = self.device or "cpu"
+        # Do not silently run pretrained embeddings for an unsupported request.
+        if os.environ.get("ADAPTER_RANDOM", "0") != "0":
+            raise ValueError("Random-weight controls are not implemented in this adapter")
+        if os.environ.get("ADAPTER_ATTENTION_LAYERS", "").strip():
+            raise ValueError("Attention output is not implemented in this adapter")
 
-    encoded = tokenizer(
-        sequence, return_special_tokens_mask=True, return_tensors="pt",
-        truncation=False,
-    )
-    nucleotide_mask = encoded.pop("special_tokens_mask")[0].eq(0)
-    nucleotide_mask &= encoded["attention_mask"][0].bool()
-    if int(nucleotide_mask.sum()) != len(sequence):
-        raise ValueError("Tokenizer must produce exactly one token per nucleotide")
-    if encoded["input_ids"].shape[1] > model.config.max_position_embeddings:
-        raise ValueError("Tokenized chunk exceeds the model's context length")
+    def load_data(self):
+        """Keep the base table interface while preserving literal NA/001 IDs.
 
-    inputs = {key: value.to(model.device) for key, value in encoded.items()}
-    with torch.inference_mode():
-        hidden = model(**inputs).last_hidden_state
-        vectors = hidden[0, nucleotide_mask.to(model.device)]
-        if not bool(torch.isfinite(vectors).all()):
-            raise ValueError("Model produced NaN or Inf embeddings")
-        return vectors.cpu().numpy().astype(np.float32, copy=False)
+        This model-local loader avoids the stock loader's missing-value
+        inference. No changes are made to the shared BaseAdapter.
+        """
+        with open(os.environ["ADAPTER_INPUT"], encoding="utf-8", newline="") as handle:
+            reader = csv.DictReader(handle, delimiter="\t", strict=True)
+            fields = reader.fieldnames
+            if fields is None or len(fields) != 2 or set(fields) != {"id", "sequence"}:
+                raise ValueError("ADAPTER_INPUT requires exactly the columns id and sequence")
+            rows = []
+            for row in reader:
+                if None in row or any(value is None for value in row.values()):
+                    raise ValueError(f"Malformed TSV record ending at line {reader.line_num}")
+                if not row["id"] or not row["sequence"]:
+                    raise ValueError(f"Empty id or sequence at line {reader.line_num}: {row['id']!r}")
+                rows.append(row)
+        self.df = pd.DataFrame(rows, columns=["id", "sequence"], dtype=str)
 
+    def process_data(self):
+        self.df["sequence"] = self.df["sequence"].map(normalize_sequence)
 
-def embed_sequence(
-    sequence: str, model: EsmModel, tokenizer: EsmTokenizer, level: str,
-) -> np.ndarray:
-    """Chunk a normalized sequence without overlap, retaining every base.
-
-    Sequence pooling sums all nucleotide vectors, so a short final chunk gets
-    its correct weight. Only one chunk is kept on the device at a time.
-    """
-    if level not in {"sequence", "nucleotide"}:
-        raise ValueError(f"Unsupported embedding level: {level!r}")
-    if not sequence:
-        raise ValueError("Cannot embed an empty sequence")
-
-    dimensions = model.config.hidden_size
-    if level == "nucleotide":
-        embedding = np.empty((len(sequence), dimensions), dtype=np.float16)
-    else:
-        total = np.zeros(dimensions, dtype=np.float64)
-
-    for start in range(0, len(sequence), MAX_NUCLEOTIDES):
-        chunk = sequence[start:start + MAX_NUCLEOTIDES]
-        vectors = embed_chunk(chunk, model, tokenizer)
-        if level == "nucleotide":
-            embedding[start:start + len(chunk)] = vectors
+    def embed_data(self):
+        sequences = self.df["sequence"].tolist()
+        self.embeddings = []
+        if not sequences:
+            return
+        if torch.device(self.device).type == "cpu":
+            torch.set_num_threads(1)
+        model, tokenizer = load_model(self.device)
+        if model.config.num_hidden_layers != NUM_LAYERS or model.config.hidden_size != DIMENSIONS:
+            raise ValueError("Checkpoint architecture differs from the declared model")
+        totals = None
+        if self.level == "sequence":
+            totals = [np.zeros(DIMENSIONS, dtype=np.float64) for _ in sequences]
         else:
-            total += vectors.sum(axis=0, dtype=np.float64)
+            self.embeddings = [np.empty((len(s), DIMENSIONS), dtype=np.float16) for s in sequences]
 
-    if level == "sequence":
-        return (total / len(sequence)).astype(np.float32)
-    return embedding
+        def jobs():
+            for i, sequence in enumerate(sequences):
+                for start in range(0, len(sequence), MAX_NUCLEOTIDES):
+                    yield i, start, sequence[start:start + MAX_NUCLEOTIDES]
 
+        batch = []
+        for job in jobs():
+            batch.append(job)
+            if len(batch) == self.adapter_batch_size:
+                self._embed_batch(batch, model, tokenizer, totals)
+                batch = []
+        if batch:
+            self._embed_batch(batch, model, tokenizer, totals)
+        if self.level == "sequence":
+            self.embeddings = [(total / len(s)).astype(np.float32) for total, s in zip(totals, sequences)]
 
-def compute_embeddings(
-    df: pd.DataFrame, model: EsmModel, tokenizer: EsmTokenizer, level: str,
-) -> dict[str, np.ndarray]:
-    """Build output arrays in input row order, including for an empty table."""
-    if level not in {"sequence", "nucleotide"}:
-        raise ValueError(f"Unsupported embedding level: {level!r}")
+    def _embed_batch(self, jobs, model, tokenizer, totals):
+        encoded = tokenizer([job[2] for job in jobs], padding=True, truncation=False,
+                            return_special_tokens_mask=True, return_tensors="pt")
+        positions = [torch.where(special.eq(0) & mask.bool())[0]
+                     for special, mask in zip(encoded.pop("special_tokens_mask"), encoded["attention_mask"])]
+        if encoded["input_ids"].shape[1] > model.config.max_position_embeddings:
+            raise ValueError("Tokenized chunk exceeds the checkpoint's declared context")
+        if any(len(index) != len(text) for (_, _, text), index in zip(jobs, positions)):
+            raise ValueError("Tokenizer must produce exactly one token per nucleotide")
+        inputs = {key: value.to(self.device) for key, value in encoded.items()}
+        with torch.inference_mode():
+            # The last layer is available directly; other layers require the tuple.
+            output = model(**inputs, output_hidden_states=self.layer != NUM_LAYERS)
+            hidden = output.last_hidden_state if self.layer == NUM_LAYERS else output.hidden_states[self.layer]
+            for row, ((i, start, text), index) in enumerate(zip(jobs, positions)):
+                vectors = hidden[row, index.to(self.device)].float().cpu().numpy()
+                if not np.isfinite(vectors).all():
+                    raise ValueError("Non-finite hidden states")
+                if self.level == "sequence":
+                    totals[i] += vectors.sum(axis=0, dtype=np.float64)
+                else:
+                    self.embeddings[i][start:start + len(text)] = vectors
 
-    arrays = {"id": df["id"].to_numpy(dtype=str)}
-    dimensions = model.config.hidden_size
-    if level == "sequence":
-        embedding = np.empty((len(df), dimensions), dtype=np.float32)
-    else:
-        lengths = df["sequence"].str.len().to_numpy(dtype=np.int64)
-        offset = np.concatenate([np.zeros(1, dtype=np.int64), np.cumsum(lengths)])
-        arrays["offset"] = offset
-        embedding = np.empty((int(offset[-1]), dimensions), dtype=np.float16)
-
-    for i, sequence in enumerate(df["sequence"]):
-        vectors = embed_sequence(sequence, model, tokenizer, level)
-        if level == "sequence":
-            embedding[i] = vectors
-        else:
-            embedding[offset[i]:offset[i + 1]] = vectors
-
-    arrays["embedding"] = embedding
-    return arrays
-
-
-def save_embeddings(arrays: dict[str, np.ndarray], output_dir: Path) -> None:
-    """Write the arrays required by the adapter contract, without pickle."""
-    output_dir.mkdir(parents=True, exist_ok=True)
-    np.savez(output_dir / "embeddings.npz", **arrays)
-
-
-def main() -> None:
-    variant = os.environ.get("ADAPTER_VARIANT", "default")
-    level = os.environ.get("ADAPTER_LEVEL", "sequence")
-    device = os.environ.get("ADAPTER_DEVICE", "cpu")
-    if variant != "default":
-        raise ValueError(f"Unknown variant {variant!r}: only 'default' is supported")
-    if level not in {"sequence", "nucleotide"}:
-        raise ValueError(f"Unsupported embedding level: {level!r}")
-    output_dir = os.environ.get("ADAPTER_OUT")
-    if not output_dir:
-        raise ValueError("ADAPTER_OUT must point to an output folder")
-
-    if device == "cpu":
-        torch.set_num_threads(1)
-    df = normalize_sequence(read_input())
-    model, tokenizer = load_model(device)
-    arrays = compute_embeddings(df, model, tokenizer, level)
-    save_embeddings(arrays, Path(output_dir))
+    def save_outputs(self):
+        out = Path(os.environ["ADAPTER_OUT"])
+        out.mkdir(parents=True, exist_ok=True)
+        if len(self.df):
+            super().save_outputs()
+            return
+        # The stock writer stacks arrays and cannot handle an empty input table.
+        dtype = np.float32 if self.level == "sequence" else np.float16
+        arrays = {"id": self.df["id"].to_numpy(dtype=str),
+                  "embedding": np.empty((0, DIMENSIONS), dtype=dtype)}
+        if self.level == "nucleotide":
+            arrays["offset"] = np.zeros(1, dtype=np.int64)
+        np.savez(out / "embeddings.npz", **arrays)
 
 
 if __name__ == "__main__":
-    main()
+    argparse.ArgumentParser(description=__doc__).parse_args()
+    PlantRnaFm().run()
