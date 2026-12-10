@@ -121,7 +121,7 @@ def evaluate_family(args, bundle, data, family):
             value, lo, hi = sequence_interval(y["test"], probabilities, output.id.to_numpy(), metric)
             result_rows.append({"diagnostic": "archive", "collection": args.collection, "dataset": args.dataset,
                                 "split_hash": split_hash(rows.iloc[rnas["test"]], "sequence"),
-                                "model": args.model if key == "x" else "local_window",
+                                "model": args.model if key == "x" else BASELINE_COLUMN,
                                 "variant": representation_variant(args) if key == "x" else "radius2",
                                 "target": "paired|held_out:"+family, "quantity": "score", "metric": metric,
                                 "value": value, "ci_low": lo, "ci_high": hi, "alpha": alpha,

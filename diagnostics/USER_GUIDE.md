@@ -93,6 +93,31 @@ A map is an additional model output. It cannot be reconstructed from a pooled
 sequence embedding by this software. PCA/UMAP, in contrast, are calculated
 from the embedding vectors.
 
+### Two different "local window" controls
+
+Two controls look at each nucleotide together with its two neighbours on each
+side, and both answer the same question: how much of a nucleotide-level
+result does the local sequence alone explain? They are separate pieces of
+software with separate names:
+
+| | `builtin_local_window` | `local_window` |
+|---|---|---|
+| What it is | A baseline built into the teaching structure analyses | A model adapter in `models/local_window/`, run like any model |
+| Where it appears | Automatically, in every `structure` and `archive` run (sections 15 and 18) | Only when you run it: `shared.embed local_window ...`, then `diagnostics.nucleotide local_window ...` (section 19) |
+| Input route | Teaching files | Native (registered dataset and embedding cache) |
+| In `results.tsv` | model `builtin_local_window`, variant `radius2` | model `local_window`, variant `default` |
+| In prediction files | column `builtin_local_window` | its own run, like any model |
+
+Runs from before 2026-12-10 named the built-in baseline `local_window` (model
+`local_window`, variant `radius2`, and the prediction column `local_window`).
+`structure_compare` still reads those older runs.
+
+**Naming is provisional.** These two names are the result of a quick fix to
+stop them colliding, not a considered design. When this work is polished
+and finalised, someone should decide whether both controls are needed, and
+give them clearer names, and then update the code, these docs and any saved
+reports in one go.
+
 ## 2. Open the project and prepare the environment
 
 ### 2.1 Open the correct terminal and folder
@@ -1072,14 +1097,16 @@ uv run python -m diagnostics.structure "${pdb_args[@]}" \
 
 VL1's 40 RNAs are probe training data, with five whole-RNA folds for alpha
 selection. TS's 70 RNAs are evaluation data. Gold base pairs define paired
-positions; unresolved positions are excluded from fitting/scoring. A separate
-local five-nucleotide window control is fitted on the same positions.
+positions; unresolved positions are excluded from fitting/scoring. The
+built-in local-window baseline (`builtin_local_window`, a five-nucleotide
+window; see "Two different local window controls" in section 1) is fitted on
+the same positions.
 
 `nucleotide_predictions.tsv` has RNA `id`, zero-based `position`, binary
 `paired` target and paired-state probabilities for the model (column named
-after it) and the local-window control (column `builtin_local_window`, so a
-model named `local_window` cannot overwrite it; older runs called it
-`local_window`). The scalar file reports AUROC/AUPRC; `n_train` and `n_test` count
+after it) and the built-in baseline (column `builtin_local_window`; in
+`results.tsv`, model `builtin_local_window`, variant `radius2`). The scalar
+file reports AUROC/AUPRC; `n_train` and `n_test` count
 labelled nucleotides, not RNAs. Intervals resample whole RNAs. Solver warnings,
 selected-fit convergence and source/gold hashes are retained in the run record.
 
@@ -1282,6 +1309,9 @@ The command performs the following stages in order:
 1. Convert real PDB inputs/gold contacts into local Parquet data and validated
    metadata under `$native_root/wp3-local-demo/`.
 2. Run the `local_window` adapter through `shared.embed` at nucleotide level.
+   This is the native adapter, not the `builtin_local_window` baseline of the
+   teaching structure analyses (section 1, "Two different local window
+   controls").
 3. Read the native cache and evaluate a grouped probe through `nucleotide`.
 
 The adapter has no learned weights. Each position receives 30 float16 features:

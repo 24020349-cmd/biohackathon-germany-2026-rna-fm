@@ -98,6 +98,9 @@ class BaselineColumn(unittest.TestCase):
             parser.return_value.parse_args.return_value = args
             structure.main()
         table = save.call_args.kwargs['artifacts']['nucleotide_predictions.tsv']
+        rows = save.call_args.args[3]
+        self.assertEqual({(r['model'], r['variant']) for r in rows},
+                         {('local_window', 'test'), (BASELINE_COLUMN, 'radius2')})
         np.testing.assert_allclose(table['local_window'], [.3, .3])
         np.testing.assert_allclose(table[BASELINE_COLUMN], [.4, .4])
         self.assertEqual(baseline_column({'model': 'local_window'}, table), BASELINE_COLUMN)

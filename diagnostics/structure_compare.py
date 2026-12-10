@@ -160,7 +160,7 @@ def main():
     for record, table in nt:
         for metric in METRICS["binary"]:
             value, lo, hi = nucleotide_difference(table, table, record["model"], baseline_column(record, table), metric)
-            pairs.append({"first": record["model"]+" / "+record["variant"], "second": "local_window / radius2",
+            pairs.append({"first": record["model"]+" / "+record["variant"], "second": BASELINE_COLUMN + " / radius2",
                           "metric": metric, "value_first_minus_second": value, "ci_low": lo, "ci_high": hi,
                           "bootstrap_unit": "whole_RNA", "n_rnas": table.id.nunique()})
     for (a, first), (b, second) in combinations(nt, 2):

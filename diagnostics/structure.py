@@ -21,9 +21,12 @@ from diagnostics.common import arguments, read_layer, representation_variant, sa
 from shared.probe import ALPHAS, METRICS, RESAMPLES, score
 from shared.split_hash import split_hash
 
-# Prediction column of the built-in local-window baseline. It differs from any
-# model name, including the native local_window adapter, so neither overwrites
-# the other. Older runs named this column local_window.
+# The built-in local-window baseline: computed here, from the sequence, for
+# every structure/archive run (a window of two neighbours on each side). It is
+# not the native local_window adapter in models/local_window, which is a model
+# run through shared.embed. Its prediction column and its model name in
+# results.tsv are both builtin_local_window (variant radius2), so the two never
+# share a name. Runs before 2026-12-10 called it local_window in both places.
 BASELINE_COLUMN = "builtin_local_window"
 
 
@@ -185,7 +188,7 @@ def main():
             value, lo, hi = sequence_interval(test["y"], pred, test["groups"], metric)
             rows.append({"diagnostic": "structure", "collection": args.collection, "dataset": args.dataset,
                          "split_hash": split_hash(bundle["tables"]["test"], "sequence"),
-                         "model": args.model if key == "x" else "local_window",
+                         "model": args.model if key == "x" else BASELINE_COLUMN,
                          "variant": representation_variant(args) if key == "x" else "radius2",
                          "target": "paired",
                          "quantity": "score", "metric": metric, "value": value, "ci_low": lo,
