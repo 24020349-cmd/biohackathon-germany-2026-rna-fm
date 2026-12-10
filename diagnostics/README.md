@@ -144,6 +144,8 @@ hashes and aligned subsequences before converting gb-qc positions to IDs.
 
 See [DEMO.md](DEMO.md) for commands, [VALIDATION.md](VALIDATION.md) for actual
 executions and [REVIEW.md](REVIEW.md) for review order and integration decisions.
+[TESTING.md](TESTING.md) records the tests after the merge, with other models
+and datasets.
 
 ## Completion utilities
 
