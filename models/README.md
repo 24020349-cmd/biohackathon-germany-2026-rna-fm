@@ -97,6 +97,11 @@ sequence longer than the model's context.
 description. The README describes each one under "Embeddings", `default`
 first.
 
+A variant with transformer layers also gives `num_layers`, its number of blocks. 
+Layer 0 is the input embeddings, so `ADAPTER_LAYERS=-1` means layer `num_layers`, 
+and the embedding cache files both under the same layer. Leave it out for models 
+without layers, such as k-mer baselines.
+
 ### Training data
 
 A model can score well on a dataset because it saw the dataset in training.
