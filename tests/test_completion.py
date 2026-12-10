@@ -162,6 +162,7 @@ class CompletionTests(unittest.TestCase):
         with patch.object(cache, "get_dataset_info", return_value={"seq_col": ["sequence"], "major_version": "v1"}), \
              patch.object(cache, "load_dataset", return_value=rows), \
              patch.object(cache, "adapter_hash", return_value="fixture"), \
+             patch.object(cache, "resolve_layer", return_value=12), \
              patch.object(cache, "entry_path", return_value=directory):
             return cache.load_nucleotide_embeddings("m", "v", "c", "d", "train", **kwargs)
 
